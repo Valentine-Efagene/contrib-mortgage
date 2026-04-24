@@ -1,0 +1,13 @@
+{
+    "folders": [
+        {
+            "name": "API (real-estate)",
+            "path": "api"
+        },
+        {
+            "name": "Demo Frontend",
+            "path": "demo-frontend"
+        }
+    ],
+    "settings": {}
+}

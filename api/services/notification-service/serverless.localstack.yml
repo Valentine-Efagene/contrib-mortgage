@@ -1,0 +1,174 @@
+# LocalStack-specific serverless config
+# Uses REST API (v1) for better LocalStack compatibility
+# Usage: npx sls deploy --config serverless.localstack.yml --stage localstack
+# Requires: LocalStack running with CDK deployed (cd infrastructure && pnpm localstack:deploy)
+
+service: qshelter-notifications
+
+frameworkVersion: '4'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  stage: ${opt:stage, 'localstack'}
+  memorySize: 512
+  timeout: 30
+  
+  # REST API (v1) for LocalStack compatibility
+  apiGateway:
+    shouldStartNameWithService: true
+
+  environment:
+    NODE_ENV: ${self:provider.stage}
+    STAGE: ${self:provider.stage}
+    LOCALSTACK_ENDPOINT: http://host.docker.internal:4566
+    PORT: 3001
+    # Database credentials from SSM
+    DB_HOST: ${ssm:/qshelter/${self:provider.stage}/DB_HOST}
+    DB_PORT: ${ssm:/qshelter/${self:provider.stage}/DB_PORT}
+    DB_USER: ${ssm:/qshelter/${self:provider.stage}/DB_USER}
+    DB_PASSWORD: ${ssm:/qshelter/${self:provider.stage}/DB_PASSWORD}
+    DB_NAME: ${ssm:/qshelter/${self:provider.stage}/DB_NAME}
+    # Office365 credentials from SSM
+    OFFICE365_CLIENT_ID: ${ssm:/qshelter/${self:provider.stage}/OFFICE365_CLIENT_ID}
+    OFFICE365_CLIENT_SECRET: ${ssm:/qshelter/${self:provider.stage}/OFFICE365_CLIENT_SECRET}
+    OFFICE365_TENANT_ID: ${ssm:/qshelter/${self:provider.stage}/OFFICE365_TENANT_ID}
+    OFFICE365_SENDER_EMAIL: ${ssm:/qshelter/${self:provider.stage}/OFFICE365_SENDER_EMAIL}
+    # Static configuration
+    FIRST_EMAIL: 'info@mreif.com.ng'
+    QSHELTER_INFO_EMAIL: 'mreif@qshelter.ng'
+    QSHELTER_EMAIL: 'csupport@qshelter.ng'
+    WEBSITE_LINK: 'https://mreif.com.ng/'
+    LOGO_URL: 'https://d18ryawavfvuz3.cloudfront.net/MREIF-Logo.png'
+    FIRST_PHONE_LINK: '+234(0)2013301829'
+    SECOND_PHONE_LINK: '+234(0)2013301829'
+    FIRST_PHONE_NUMBER: '+234(0)2014145855'
+    SECOND_PHONE_NUMBER: '+234(0)2013301828'
+    SUPPORT_EMAIL: 'mreif@quickshelter.ng'
+    SUPPORT_PHONE: '+234(0)2013301828'
+    FACEBOOK_LINK: 'https://www.facebook.com/mreifng'
+    FACEBOOK_LOGO: 'https://d18ryawavfvuz3.cloudfront.net/mreif-fb-green.png'
+    TWITTER_LINK: 'https://x.com/mreifng'
+    TWITTER_LOGO: 'https://d18ryawavfvuz3.cloudfront.net/mreif-X-green.png'
+    INSTAGRAM_LINK: 'https://www.instagram.com/mreifng'
+    INSTAGRAM_LOGO: 'https://d18ryawavfvuz3.cloudfront.net/mreif-igram-green.png'
+    YOUTUBE_LINK: 'https://www.youtube.com/@mreifng'
+    YOUTUBE_LOGO: 'https://d18ryawavfvuz3.cloudfront.net/mreif-ytube-green.png'
+    LINKEDIN_LINK: 'https://www.linkedin.com/company/mreifng/'
+    LINKEDIN_LOGO: 'https://d18ryawavfvuz3.cloudfront.net/mreif-linkedin-green.png'
+    PROJECT_NAME: 'mreif'
+    POWERED_BY: 'Qshelter'
+    COMPANY_SIGNATURE: 'MREIF Team'
+    QSHELTER_LINK: 'https://qshelter.ng/'
+    QSHELTER_LOGO: 'https://www.mreif.com.ng/qshelter-light.png'
+    COMPANY_LOGO: 'https://talentindisabilities.com/wp-content/uploads/2025/11/Contribuild.png'
+    # SMTP credentials from SSM
+    SMTP_HOST: ${ssm:/qshelter/${self:provider.stage}/SMTP_HOST}
+    SMTP_PORT: ${ssm:/qshelter/${self:provider.stage}/SMTP_PORT}
+    SMTP_USERNAME: ${ssm:/qshelter/${self:provider.stage}/SMTP_USERNAME}
+    SMTP_PASSWORD: ${ssm:/qshelter/${self:provider.stage}/SMTP_PASSWORD}
+    SMTP_ENCRYPTION: ${ssm:/qshelter/${self:provider.stage}/SMTP_ENCRYPTION}
+    # AWS credentials from SSM
+    AWS_ACCESS_KEY_ID: ${ssm:/qshelter/${self:provider.stage}/AWS_ACCESS_KEY_ID}
+    AWS_SECRET_ACCESS_KEY: ${ssm:/qshelter/${self:provider.stage}/AWS_SECRET_ACCESS_KEY}
+    AWS_REGION: 'us-east-1'
+    SQS_URL: ${ssm:/qshelter/${self:provider.stage}/SQS_URL}
+    FROM_EMAIL: 'info@mailer.qshelter.ng'
+    LOG_EMAIL: 'efagenevalentine@gmail.com'
+    REPLY_EMAIL: 'info@mailer.qshelter.ng'
+    SWAGGER_USER: 'qshelter'
+    SWAGGER_PASSWORD: '14ml0rd0f7h15c457l3'
+    DOMAIN: 'https://api.qshelter.ng'
+    BASE_PATH: 'testnotify'
+    PLATFORM_APPLICATION_ARN: ${ssm:/qshelter/${self:provider.stage}/PLATFORM_APPLICATION_ARN}
+    OFFICE_ADDRESS: '7B, Ondo Street, Osborne Foreshore Estate, Ikoyi, Lagos'
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - ssm:GetParameter
+            - ssm:GetParameters
+            - ssm:GetParametersByPath
+          Resource:
+            - arn:aws:ssm:${self:provider.region}:*:parameter/qshelter/${self:provider.stage}/*
+        - Effect: Allow
+          Action:
+            - secretsmanager:GetSecretValue
+          Resource:
+            - arn:aws:secretsmanager:${self:provider.region}:*:secret:qshelter/${self:provider.stage}/*
+        - Effect: Allow
+          Action:
+            - sns:Publish
+            - sns:CreatePlatformEndpoint
+            - sns:GetEndpointAttributes
+          Resource:
+            - arn:aws:sns:${self:provider.region}:*:*
+
+package:
+  individually: true
+  patterns:
+    # Exclude everything first
+    - '!**'
+    # Include only the bundled Lambda entry
+    - 'dist/**/*.mjs'
+    # Email templates
+    - 'dist/templates/**'
+    # Prisma client runtime dependencies
+    - 'node_modules/.prisma/**'
+    - 'node_modules/@prisma/client/**'
+    - 'node_modules/@prisma/adapter-mariadb/**'
+    - 'node_modules/@prisma/client-runtime-utils/**'
+    - 'node_modules/@prisma/driver-adapter-utils/**'
+    - 'node_modules/@prisma/debug/**'
+    - 'node_modules/mariadb/**'
+    # Exclude unused Prisma runtime adapters
+    - '!node_modules/@prisma/client/runtime/*cockroachdb*'
+    - '!node_modules/@prisma/client/runtime/*sqlserver*'
+    - '!node_modules/@prisma/client/runtime/*postgresql*'
+    - '!node_modules/@prisma/client/runtime/*sqlite*'
+
+functions:
+  api:
+    handler: dist/lambda.handler
+    events:
+      # REST API (v1) events - no authorizer for LocalStack simplicity
+      - http:
+          path: /{proxy+}
+          method: ANY
+          cors: true
+      - http:
+          path: /health
+          method: GET
+          cors: true
+      - http:
+          path: /api-docs
+          method: GET
+          cors: true
+      - http:
+          path: /openapi.json
+          method: GET
+          cors: true
+
+  # SQS consumer for event-driven notifications
+  sqsConsumer:
+    handler: dist/lambda.sqsHandler
+    timeout: 30
+    events:
+      - sqs:
+          arn: arn:aws:sqs:us-east-1:000000000000:qshelter-localstack-notifications
+          batchSize: 10
+          functionResponseType: ReportBatchItemFailures
+
+plugins:
+  - serverless-localstack
+
+custom:
+  localstack:
+    stages:
+      - localstack
+    host: http://localhost
+    edgePort: 4566
+    autostart: false

@@ -1,0 +1,146 @@
+# LocalStack-specific serverless config for Mortgage Service
+# Uses REST API (v1) for better LocalStack compatibility
+# Usage: npx sls deploy --config serverless.localstack.yml --stage localstack
+# Requires: LocalStack running with CDK deployed (cd infrastructure && pnpm localstack:deploy)
+#
+# NOTE: LocalStack Community doesn't enforce API Gateway authorizers.
+# For LocalStack testing, pass auth headers manually (x-authorizer-user-id, etc.)
+# and services validate internally. Production uses serverless.yml with proper authorizer.
+
+service: qshelter-mortgage-service
+
+frameworkVersion: '4'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  stage: ${opt:stage, 'localstack'}
+  memorySize: 512
+  timeout: 30
+  
+  # REST API (v1) for LocalStack compatibility
+  apiGateway:
+    shouldStartNameWithService: true
+
+  environment:
+    NODE_ENV: ${self:provider.stage}
+    STAGE: ${self:provider.stage}
+    LOCALSTACK_ENDPOINT: http://host.docker.internal:4566
+    # Database credentials from SSM
+    DB_HOST: ${ssm:/qshelter/${self:provider.stage}/DB_HOST}
+    DB_PORT: ${ssm:/qshelter/${self:provider.stage}/DB_PORT}
+    DB_USER: ${ssm:/qshelter/${self:provider.stage}/DB_USER}
+    DB_PASSWORD: ${ssm:/qshelter/${self:provider.stage}/DB_PASSWORD}
+    DB_NAME: ${ssm:/qshelter/${self:provider.stage}/DB_NAME}
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - ssm:GetParameter
+            - ssm:GetParameters
+            - ssm:GetParametersByPath
+          Resource:
+            - arn:aws:ssm:${self:provider.region}:*:parameter/qshelter/${self:provider.stage}/*
+        - Effect: Allow
+          Action:
+            - secretsmanager:GetSecretValue
+          Resource:
+            - arn:aws:secretsmanager:${self:provider.region}:*:secret:qshelter/${self:provider.stage}/*
+        - Effect: Allow
+          Action:
+            - events:PutEvents
+          Resource:
+            - arn:aws:events:${self:provider.region}:*:event-bus/*
+
+package:
+  individually: true
+
+functions:
+  main:
+    handler: dist/lambda.handler
+    package:
+      patterns:
+        # Exclude everything first
+        - '!**'
+        # Include only the bundled Lambda entry
+        - 'dist/**/*.mjs'
+        # Prisma client runtime dependencies
+        - 'node_modules/.prisma/**'
+        - 'node_modules/@prisma/client/**'
+        - 'node_modules/@prisma/adapter-mariadb/**'
+        - 'node_modules/@prisma/client-runtime-utils/**'
+        - 'node_modules/@prisma/driver-adapter-utils/**'
+        - 'node_modules/@prisma/debug/**'
+        - 'node_modules/mariadb/**'
+        # Exclude unused Prisma runtime adapters
+        - '!node_modules/@prisma/client/runtime/*cockroachdb*'
+        - '!node_modules/@prisma/client/runtime/*sqlserver*'
+        - '!node_modules/@prisma/client/runtime/*postgresql*'
+        - '!node_modules/@prisma/client/runtime/*sqlite*'
+    events:
+      # REST API (v1) events - no authorizer for LocalStack
+      - http:
+          path: /{proxy+}
+          method: ANY
+          cors: true
+      - http:
+          path: /health
+          method: GET
+          cors: true
+      - http:
+          path: /api
+          method: GET
+          cors: true
+      - http:
+          path: /api-json
+          method: GET
+          cors: true
+
+  # SQS consumer for payment phase completion events
+  # Receives PAYMENT_PHASE_COMPLETED from payment-service to orchestrate next phase
+  sqsConsumer:
+    handler: dist/lambda.sqsHandler
+    timeout: 30
+    package:
+      patterns:
+        - '!**'
+        - 'dist/**/*.mjs'
+        - 'node_modules/.prisma/**'
+        - 'node_modules/@prisma/client/**'
+        - 'node_modules/@prisma/adapter-mariadb/**'
+        - 'node_modules/@prisma/client-runtime-utils/**'
+        - 'node_modules/@prisma/driver-adapter-utils/**'
+        - 'node_modules/@prisma/debug/**'
+        - 'node_modules/mariadb/**'
+        - '!node_modules/@prisma/client/runtime/*cockroachdb*'
+        - '!node_modules/@prisma/client/runtime/*sqlserver*'
+        - '!node_modules/@prisma/client/runtime/*postgresql*'
+        - '!node_modules/@prisma/client/runtime/*sqlite*'
+    events:
+      - sqs:
+          arn: ${ssm:/qshelter/${self:provider.stage}/mortgage-events-queue-arn, ''}
+          batchSize: 10
+          functionResponseType: ReportBatchItemFailures
+
+  # FSM event listener (triggered by EventBridge)
+  fsmEventHandler:
+    handler: dist/fsm-event-handler.handler
+    package:
+      patterns:
+        - '!**'
+        - 'dist/fsm-event-handler.mjs'
+        - 'dist/fsm-event-handler.mjs.map'
+
+plugins:
+  - serverless-localstack
+
+custom:
+  localstack:
+    stages:
+      - localstack
+    host: http://localhost
+    edgePort: 4566
+    autostart: false

@@ -1,0 +1,20 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "rootDir": "..",
+        "types": [
+            "node",
+            "jest"
+        ]
+    },
+    "include": [
+        "tests/**/*",
+        "src/**/*",
+        "../notification-service/src/**/*",
+        "../property-service/src/**/*"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist"
+    ]
+}
