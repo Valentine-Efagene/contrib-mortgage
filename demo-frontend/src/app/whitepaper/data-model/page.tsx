@@ -9,9 +9,9 @@ const DOMAINS = [
         models: [
             { name: 'User', description: 'NOT tenant-scoped — federated across tenants. One email = one user. Holds password hash, avatar, phone, status.' },
             { name: 'TenantMembership', description: 'Many-to-many: User ↔ Tenant. Carries roleId and isDefault flag. Unique [userId, tenantId].' },
-            { name: 'Role', description: 'tenantId nullable (NULL = global template). Unique [name, tenantId]. System roles seeded at bootstrap.' },
-            { name: 'Permission', description: 'Path-based (/users/:id) with methods (JSON array), effect (ALLOW/DENY). Tenant-scoped.' },
-            { name: 'RolePermission', description: 'Many-to-many: Role ↔ Permission.' },
+            { name: 'Role', description: 'Tenant-scoped role records still exist for internal/admin flows, but the current direction is for parent integrations to provide role context directly.' },
+            { name: 'Permission', description: 'Legacy path-based policy model still present in schema during retirement. No longer the runtime source of truth for authorization.' },
+            { name: 'RolePermission', description: 'Legacy join model for the retired internal permission system. Scheduled for deletion as the lean access model is completed.' },
             { name: 'RefreshToken', description: 'JWT refresh tokens with expiry tracking.' },
             { name: 'PasswordReset', description: 'Password reset tokens with expiry.' },
             { name: 'UserSuspension', description: 'Suspension records with reason and duration.' },
@@ -196,7 +196,7 @@ export default function DataModelPage() {
                         { title: 'Tenant isolation via Prisma middleware', detail: 'createTenantPrisma() wrapper automatically filters all queries by tenantId. Models in TENANT_SCOPED_MODELS array get automatic WHERE clause injection. Models with optional tenantId (global templates) are in OPTIONAL_TENANT_MODELS.' },
                         { title: 'User is NOT tenant-scoped', detail: 'The User model exists outside tenant boundaries. A single email maps to one user globally. Tenant membership is via the TenantMembership join table.' },
                         { title: 'Template → Runtime pattern', detail: 'Admin configures templates (QuestionnairePlan, DocumentationPlan, PaymentPlan) attached to PropertyPaymentMethod phases. At application creation, templates are copied into runtime instances (ApplicationPhase → QuestionnairePhase, DocumentationPhase, PaymentPhase).' },
-                        { title: 'No role on OrganizationMember', detail: 'Organisation membership is purely associative. Abilities are defined via RBAC roles on TenantMembership, not org-level roles. This separates "who you work for" from "what you can do".' },
+                        { title: 'No role on OrganizationMember', detail: 'Organisation membership is purely associative. Abilities are resolved from tenant membership and/or parent-provided role context, not org-level roles. This separates "who you work for" from "what you can do".' },
                     ].map((item) => (
                         <Card key={item.title}>
                             <CardContent className="pt-4">

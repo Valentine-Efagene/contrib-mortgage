@@ -67,15 +67,16 @@ const DOWNPAYMENT_PERCENT = 10;
 // Environment
 // =============================================================================
 
-const USER_SERVICE_URL = process.env.USER_SERVICE_URL;
+const USER_SERVICE_URL = process.env.PARENT_API_BASE_URL || process.env.USER_SERVICE_URL || 'https://devapi.contribuild.ng';
 const PROPERTY_SERVICE_URL = process.env.PROPERTY_SERVICE_URL;
 const MORTGAGE_SERVICE_URL = process.env.MORTGAGE_SERVICE_URL;
 const PAYMENT_SERVICE_URL = process.env.PAYMENT_SERVICE_URL;
 const BOOTSTRAP_SECRET = process.env.BOOTSTRAP_SECRET || 'local-bootstrap-secret';
+const TEST_ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL || 'adaeze@mailsac.com';
+const TEST_ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD || 'password';
 
 function validateEnv() {
     const missing: string[] = [];
-    if (!USER_SERVICE_URL) missing.push('USER_SERVICE_URL');
     if (!PROPERTY_SERVICE_URL) missing.push('PROPERTY_SERVICE_URL');
     if (!MORTGAGE_SERVICE_URL) missing.push('MORTGAGE_SERVICE_URL');
     if (!PAYMENT_SERVICE_URL) missing.push('PAYMENT_SERVICE_URL');
@@ -119,14 +120,21 @@ function mockS3Url(folder: string, fileName: string): string {
     return `https://qshelter-uploads-staging.s3.amazonaws.com/${folder}/${randomUUID()}/${fileName}`;
 }
 
+function extractAccessToken(payload: any): string | undefined {
+    return payload?.data?.accessToken || payload?.body?.token || payload?.data?.token;
+}
+
 async function login(email: string): Promise<string> {
+    const password = email === TEST_ADMIN_EMAIL ? TEST_ADMIN_PASSWORD : 'password';
     const res = await fetchJson(`${USER_SERVICE_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: 'password' }),
+        body: JSON.stringify({ email, password }),
     });
     if (res.status !== 200) throw new Error(`Login failed for ${email}: ${res.status}`);
-    return res.data.data.accessToken;
+    const token = extractAccessToken(res.data);
+    if (!token) throw new Error(`No access token in login response for ${email}`);
+    return token;
 }
 
 // =============================================================================

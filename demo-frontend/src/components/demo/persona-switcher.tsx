@@ -15,10 +15,10 @@ import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 import { Users, UserCircle, Loader2 } from 'lucide-react';
-import { userApi } from '@/lib/api/client';
 
 // Default password for all demo users
 const DEMO_PASSWORD = 'password';
+const PERSONA_PROVIDER_UNAVAILABLE_MESSAGE = 'Persona provider is not configured for this environment.';
 
 // Role color mapping
 const ROLE_COLORS: Record<string, string> = {
@@ -50,6 +50,7 @@ interface UserFromApi {
     createdAt: string;
     updatedAt: string;
     tenantMemberships?: TenantMembership[];
+    roles?: Array<string | { name?: string }>;
 }
 
 interface UsersResponse {
@@ -69,25 +70,40 @@ export function PersonaSwitcher() {
     const [switchingTo, setSwitchingTo] = useState<string | null>(null);
 
     // Fetch users from the API
-    const { data: usersResponse, isLoading: usersLoading } = useQuery({
+    const { data: usersResponse, isLoading: usersLoading, error: usersError } = useQuery({
         queryKey: ['users-for-switcher'],
         queryFn: async () => {
-            const response = await userApi.get<UsersResponse>('/users?limit=50');
-            if (!response.success) {
-                throw new Error(response.error?.message || 'Failed to fetch users');
+            const response = await fetch('/api/auth/personas', { credentials: 'include' });
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                const message = data.error?.code === 'SERVICE_NOT_CONFIGURED'
+                    ? PERSONA_PROVIDER_UNAVAILABLE_MESSAGE
+                    : data.error?.message || 'Failed to fetch users';
+                throw new Error(message);
             }
-            return response.data;
+
+            return data.data as UsersResponse;
         },
         enabled: !!user, // Only fetch when logged in
         staleTime: 1000 * 60 * 5, // Cache for 5 minutes
     });
 
     const users = usersResponse?.data || [];
+    const isPersonaProviderUnavailable = usersError instanceof Error && usersError.message === PERSONA_PROVIDER_UNAVAILABLE_MESSAGE;
 
     const getUserRoleNames = (u: UserFromApi): string[] => {
         if (u.tenantMemberships && u.tenantMemberships.length > 0) {
             return [...new Set(u.tenantMemberships.map(m => m.role.name))];
         }
+
+        if (u.roles && u.roles.length > 0) {
+            const normalized = u.roles
+                .map((role) => typeof role === 'string' ? role : role?.name)
+                .filter((roleName): roleName is string => Boolean(roleName));
+            return [...new Set(normalized)];
+        }
+
         return [];
     };
 
@@ -157,7 +173,7 @@ export function PersonaSwitcher() {
                     ) : (
                         <>
                             <Users className="h-4 w-4" />
-                            {currentUserName}
+                            {isPersonaProviderUnavailable ? 'Personas unavailable' : currentUserName}
                         </>
                     )}
                 </Button>
@@ -165,7 +181,11 @@ export function PersonaSwitcher() {
             <DropdownMenuContent align="end" className="w-72">
                 <DropdownMenuLabel>Switch Demo Persona</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {usersLoading ? (
+                {isPersonaProviderUnavailable ? (
+                    <div className="px-2 py-4 text-sm text-muted-foreground text-center">
+                        Persona switching is disabled because no authentication persona endpoint is configured yet.
+                    </div>
+                ) : usersLoading ? (
                     <div className="flex items-center justify-center py-4">
                         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                         <span className="ml-2 text-sm text-muted-foreground">Loading users...</span>
@@ -221,7 +241,9 @@ export function PersonaSwitcher() {
                 )}
                 <DropdownMenuSeparator />
                 <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                    Quick-switch between users. Default password: <code className="bg-muted px-1 rounded">{DEMO_PASSWORD}</code>
+                    {isPersonaProviderUnavailable
+                        ? 'Set the parent authentication persona endpoint to re-enable demo persona switching.'
+                        : <>Quick-switch between users. Default password: <code className="bg-muted px-1 rounded">{DEMO_PASSWORD}</code></>}
                 </div>
             </DropdownMenuContent>
         </DropdownMenu>

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { env } from '@/lib/env';
-import { joinUrl } from '@/lib/url';
 import { decodeJwt } from 'jose';
 import type { JwtPayload } from '@/lib/auth/types';
+import { extractTokenEnvelope, getAuthProviderUrl } from '@/lib/auth/provider';
 
 const COOKIE_NAME = 'qshelter_access_token';
 const REFRESH_COOKIE_NAME = 'qshelter_refresh_token';
@@ -10,6 +9,7 @@ const REFRESH_COOKIE_NAME = 'qshelter_refresh_token';
 export async function POST(request: NextRequest) {
   try {
     const refreshToken = request.cookies.get(REFRESH_COOKIE_NAME)?.value;
+    const refreshUrl = getAuthProviderUrl('refresh');
 
     if (!refreshToken) {
       return NextResponse.json(
@@ -18,16 +18,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!refreshUrl) {
+      return NextResponse.json(
+        { success: false, message: 'Authentication provider is not configured for this environment' },
+        { status: 503 }
+      );
+    }
+
     // Call backend refresh endpoint
-    const response = await fetch(joinUrl(env.userServiceUrl, '/auth/refresh'), {
+    const response = await fetch(refreshUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
     });
 
     const data = await response.json();
+    const tokenEnvelope = extractTokenEnvelope(data);
 
-    if (!response.ok || !data.success) {
+    if (!response.ok || !tokenEnvelope) {
       // Clear cookies on refresh failure
       const res = NextResponse.json(
         { success: false, message: 'Session expired' },
@@ -38,7 +46,7 @@ export async function POST(request: NextRequest) {
       return res;
     }
 
-    const { accessToken, refreshToken: newRefreshToken, expiresIn } = data.data;
+    const { accessToken, refreshToken: newRefreshToken, expiresIn } = tokenEnvelope;
 
     // Decode JWT to get user info
     const payload = decodeJwt(accessToken) as unknown as JwtPayload;

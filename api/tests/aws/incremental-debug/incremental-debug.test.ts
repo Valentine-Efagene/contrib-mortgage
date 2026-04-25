@@ -39,7 +39,7 @@ import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 // =============================================================================
 
 // Service URLs - MUST be set via environment
-const USER_SERVICE_URL = process.env.USER_SERVICE_URL;
+const USER_SERVICE_URL = process.env.PARENT_API_BASE_URL || process.env.USER_SERVICE_URL || 'https://devapi.contribuild.ng';
 const PROPERTY_SERVICE_URL = process.env.PROPERTY_SERVICE_URL;
 const MORTGAGE_SERVICE_URL = process.env.MORTGAGE_SERVICE_URL;
 
@@ -52,7 +52,6 @@ const ROLE_POLICIES_TABLE = process.env.ROLE_POLICIES_TABLE || 'role-policies-st
 // Validate required environment variables
 function validateEnvVars() {
     const missing: string[] = [];
-    if (!USER_SERVICE_URL) missing.push('USER_SERVICE_URL');
     if (!PROPERTY_SERVICE_URL) missing.push('PROPERTY_SERVICE_URL');
     if (!MORTGAGE_SERVICE_URL) missing.push('MORTGAGE_SERVICE_URL');
 
@@ -135,20 +134,20 @@ const state: TestState = {
     bootstrapSecret: BOOTSTRAP_SECRET,
 
     // Admin
-    adminEmail: 'adaeze@mailsac.com',
-    adminPassword: 'password',
+    adminEmail: process.env.TEST_ADMIN_EMAIL || 'adaeze@mailsac.com',
+    adminPassword: process.env.TEST_ADMIN_PASSWORD || 'password',
 
     // Customer
-    customerEmail: 'chidi@mailsac.com',
-    customerPassword: 'password',
+    customerEmail: process.env.TEST_CUSTOMER_EMAIL || 'chidi@mailsac.com',
+    customerPassword: process.env.TEST_CUSTOMER_PASSWORD || 'password',
 
     // Developer
-    developerEmail: 'emeka@mailsac.com',
-    developerPassword: 'password',
+    developerEmail: process.env.TEST_DEVELOPER_EMAIL || 'emeka@mailsac.com',
+    developerPassword: process.env.TEST_DEVELOPER_PASSWORD || 'password',
 
     // Lender
-    lenderEmail: 'nkechi@mailsac.com',
-    lenderPassword: 'password',
+    lenderEmail: process.env.TEST_LENDER_EMAIL || 'nkechi@mailsac.com',
+    lenderPassword: process.env.TEST_LENDER_PASSWORD || 'password',
 };
 
 // Property pricing (Chidi-Lekki scenario)
@@ -172,6 +171,10 @@ function bootstrapHeaders(): Record<string, string> {
         'x-bootstrap-secret': state.bootstrapSecret,
         'Content-Type': 'application/json',
     };
+}
+
+function extractAccessToken(payload: any): string | undefined {
+    return payload?.data?.accessToken || payload?.body?.token || payload?.data?.token;
 }
 
 async function waitForPolicyInDynamoDB(
@@ -350,9 +353,10 @@ describe('Incremental Debug Flow', () => {
 
             expect(response.status).toBe(200);
             expect(response.body.success).toBe(true);
-            expect(response.body.data.accessToken).toBeDefined();
+            const token = extractAccessToken(response.body);
+            expect(token).toBeDefined();
 
-            state.adminAccessToken = response.body.data.accessToken;
+            state.adminAccessToken = token;
 
             console.log(`✅ Got access token (${state.adminAccessToken!.substring(0, 20)}...)`);
         });
@@ -456,8 +460,10 @@ describe('Incremental Debug Flow', () => {
             expect(signupResponse.status).toBe(201);
 
             // Extract user ID from token
+            const lenderToken = extractAccessToken(signupResponse.body);
+            expect(lenderToken).toBeDefined();
             const tokenPayload = JSON.parse(
-                Buffer.from(signupResponse.body.data.accessToken.split('.')[1], 'base64').toString()
+                Buffer.from(lenderToken!.split('.')[1], 'base64').toString()
             );
             state.lenderId = tokenPayload.sub;
             console.log(`  Nkechi User ID: ${state.lenderId}`);
@@ -510,8 +516,10 @@ describe('Incremental Debug Flow', () => {
             expect(signupResponse.status).toBe(201);
 
             // Extract user ID from token
+            const developerToken = extractAccessToken(signupResponse.body);
+            expect(developerToken).toBeDefined();
             const tokenPayload = JSON.parse(
-                Buffer.from(signupResponse.body.data.accessToken.split('.')[1], 'base64').toString()
+                Buffer.from(developerToken!.split('.')[1], 'base64').toString()
             );
             state.developerId = tokenPayload.sub;
             console.log(`  Emeka User ID: ${state.developerId}`);
@@ -664,9 +672,10 @@ describe('Incremental Debug Flow', () => {
 
             expect(response.status).toBe(201);
             expect(response.body.success).toBe(true);
-            expect(response.body.data.accessToken).toBeDefined();
+            const token = extractAccessToken(response.body);
+            expect(token).toBeDefined();
 
-            state.customerAccessToken = response.body.data.accessToken;
+            state.customerAccessToken = token;
 
             // Extract user ID from token
             const tokenPayload = JSON.parse(
@@ -705,9 +714,10 @@ describe('Incremental Debug Flow', () => {
 
             expect(response.status).toBe(200);
             expect(response.body.success).toBe(true);
-            expect(response.body.data.accessToken).toBeDefined();
+            const token = extractAccessToken(response.body);
+            expect(token).toBeDefined();
 
-            state.customerAccessToken = response.body.data.accessToken;
+            state.customerAccessToken = token;
 
             console.log(`✅ Got fresh access token`);
         });

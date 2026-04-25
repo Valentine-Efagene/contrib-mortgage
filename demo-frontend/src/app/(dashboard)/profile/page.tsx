@@ -61,11 +61,12 @@ function ProfileContent() {
     const { data: profileResponse, isLoading: isLoadingProfile } = useQuery({
         queryKey: ['user-profile', user?.userId],
         queryFn: async () => {
-            const response = await userApi.get<UserProfile>(`/users/${user?.userId}`);
-            if (!response.success) {
-                throw new Error(response.error?.message || 'Failed to fetch profile');
+            const response = await fetch('/api/auth/profile', { credentials: 'include' });
+            const payload = await response.json();
+            if (!response.ok || !payload.success) {
+                throw new Error(payload?.error?.message || payload?.message || 'Failed to fetch profile');
             }
-            return response.data;
+            return payload.data as UserProfile;
         },
         enabled: !!user?.userId,
     });

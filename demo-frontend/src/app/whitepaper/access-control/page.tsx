@@ -28,10 +28,10 @@ export default function AccessControlPage() {
                 <h2 className="text-2xl font-semibold">Current Access Boundary Architecture</h2>
                 <div className="space-y-4 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
                     <p>
-                        The primary boundary is <strong>tenant isolation plus route-level RBAC</strong>. The platform is designed to let external applications integrate with the FSM engine while preserving strict per-tenant data separation.
+                        The primary boundary is <strong>tenant isolation plus explicit workflow access checks</strong>. The platform is designed to let external applications integrate with the FSM engine while preserving strict per-tenant data separation.
                     </p>
                     <p>
-                        Current direction: reduce hard dependencies on authorizer-specific middleware assumptions and keep access checks explicit at API boundaries.
+                        Current direction: reduce hard dependencies on authorizer-specific middleware assumptions, accept role context from parent integrations, and keep access checks explicit at API boundaries and workflow objects.
                     </p>
                 </div>
                 <Card className="border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950">
@@ -62,7 +62,7 @@ export default function AccessControlPage() {
                         Integrations provide enough request context for tenant and actor resolution. The system can accept bearer-token based identity and integration headers in local/test flows, but the core architectural requirement is tenant-scoped enforcement at the API layer.
                     </p>
                     <p>
-                        This lets parent applications own their user/property domains while QShelter enforces workflow permissions and state transitions inside each tenant boundary.
+                        This lets parent applications own their user and property domains while QShelter enforces tenant boundaries, workflow state transitions, and application-level visibility inside each tenant.
                     </p>
                 </div>
 
@@ -72,7 +72,7 @@ export default function AccessControlPage() {
                         <pre className="text-xs bg-zinc-50 dark:bg-zinc-900 border rounded p-3 overflow-x-auto font-mono text-zinc-700 dark:text-zinc-300">{`{
   tenantId: string,          // required boundary context
   actorId?: string,          // optional integration actor ref
-  roles?: string[],          // role hints for RBAC checks
+    roles?: string[],          // parent-provided role assertions
   source: "token" | "header" | "integration"
 }`}</pre>
                     </CardContent>
@@ -131,7 +131,7 @@ export default function AccessControlPage() {
                     <Card>
                         <CardContent className="pt-4">
                             <div className="font-medium text-sm text-emerald-700 dark:text-emerald-400">TENANT_SCOPED_MODELS</div>
-                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">Models with required tenantId — automatic filtering on every query. Includes Application, Property, Organization, Role, Permission, etc.</p>
+                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">Models with required tenantId — automatic filtering on every query. Includes Application, Property, Organization, and other tenant-owned workflow records.</p>
                         </CardContent>
                     </Card>
                     <Card>
@@ -151,20 +151,20 @@ export default function AccessControlPage() {
 
             <Separator />
 
-            {/* Path-based RBAC (designed, not yet enforced) */}
+            {/* Current authorization direction */}
             <section className="space-y-4">
-                <h2 className="text-2xl font-semibold">Path-Based RBAC (Designed)</h2>
+                <h2 className="text-2xl font-semibold">Current Authorization Direction</h2>
                 <Card className="border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950">
                     <CardContent className="pt-4 text-sm text-amber-900 dark:text-amber-200">
-                        <strong>Status:</strong> The path-based RBAC model is fully designed and the Prisma schema supports it (Permission, RolePermission models), but enforcement is currently handled by per-route <code className="bg-amber-100 dark:bg-amber-900 px-1 py-0.5 rounded text-xs">requireRole()</code> middleware calls rather than a centralised policy engine.
+                        <strong>Status:</strong> The active runtime model is <strong>parent-managed roles plus tenant-scoped workflow checks</strong>. Legacy path-based policy tables may still exist in the schema, but they are being retired and are not the source of truth for runtime authorization.
                     </CardContent>
                 </Card>
                 <div className="space-y-4 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
                     <p>
-                        The <strong>Permission</strong> model supports path + HTTP method authorisation. Each permission specifies an exact path (e.g., <code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">/users/:id</code>), a JSON array of methods (<code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">["GET", "PUT"]</code>), and an effect (<code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">ALLOW</code> or <code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">DENY</code>). Permissions are linked to roles via <code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">RolePermission</code>.
+                        Parent systems resolve identity and provide role context. QShelter then applies those roles to explicit business checks such as tenant membership, organisation affiliation, and whether an actor can view or mutate a given application phase.
                     </p>
                     <p>
-                        <strong>Future:</strong> A centralised policy engine middleware can evaluate these Permission records at request time, replacing per-route <code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">requireRole()</code> calls with a single interceptor that matches the request path and method against tenant-scoped policy sets.
+                        This keeps the FSM engine decoupled from upstream domain ownership. Parent applications stay responsible for user lifecycle and coarse access decisions; QShelter stays responsible for tenant isolation and workflow-specific enforcement.
                     </p>
                 </div>
             </section>
@@ -191,7 +191,7 @@ export default function AccessControlPage() {
                             {[
                                 { ep: 'POST /auth/switch-tenant', purpose: 'Issue new JWT for a different tenant context. Requires valid current JWT. Returns new access + refresh tokens.' },
                                 { ep: 'GET /users/:id/tenants', purpose: 'List all tenants the user belongs to, with role in each.' },
-                                { ep: 'GET /users/:id/default-tenant', purpose: 'Get the user\'s default tenant (used at login) with permissions.' },
+                                { ep: 'GET /users/:id/default-tenant', purpose: 'Get the user\'s default tenant for login and tenant context resolution.' },
                                 { ep: 'PUT /users/:id/default-tenant/:tid', purpose: 'Change which tenant is the default for login.' },
                                 { ep: 'POST /tenants/:tid/members', purpose: 'Add a user to a tenant with a specific role.' },
                                 { ep: 'PUT /tenants/:tid/members/:uid', purpose: 'Update a member\'s role within a tenant.' },

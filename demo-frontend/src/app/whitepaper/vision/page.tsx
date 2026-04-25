@@ -72,7 +72,7 @@ export default function VisionPage() {
                                 'Structured document handoffs — upload preapproval/offer letters at the right phase',
                                 'Auto-approval via autoApprove flag — documents that don\'t need review are approved on upload',
                                 'Clear SLA tracking per approval stage with configurable hours',
-                                'Dedicated lender_ops role with scoped permissions',
+                                'Dedicated lender_ops access path with scoped workflow actions',
                             ],
                         },
                         {

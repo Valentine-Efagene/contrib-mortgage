@@ -19,6 +19,8 @@ import { queryKeys } from '@/lib/query';
 import { useRoles } from '@/lib/hooks/use-authorization';
 import { X, Plus } from 'lucide-react';
 
+const USER_SERVICE_UNAVAILABLE_MESSAGE = 'User service is not configured for this environment.';
+
 interface User {
   id: string;
   email: string;
@@ -38,8 +40,13 @@ function useUsers() {
       const res = await fetch('/api/proxy/user/users', {
         credentials: 'include',
       });
-      if (!res.ok) throw new Error('Failed to fetch users');
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        const message = json?.error?.code === 'SERVICE_NOT_CONFIGURED'
+          ? USER_SERVICE_UNAVAILABLE_MESSAGE
+          : json?.error?.message || 'Failed to fetch users';
+        throw new Error(message);
+      }
       // API returns { success, data: { data: [...], meta: {...} } }
       const users = json.data?.data || json.data || [];
       // Map backend format to frontend format
@@ -371,6 +378,7 @@ function UsersTable({ users, filter }: { users: User[]; filter: string }) {
 function AdminUsersContent() {
   const { data: users, isLoading, error } = useUsers();
   const [search, setSearch] = useState('');
+  const isUserServiceUnavailable = error instanceof Error && error.message === USER_SERVICE_UNAVAILABLE_MESSAGE;
 
   if (isLoading) {
     return (
@@ -387,9 +395,17 @@ function AdminUsersContent() {
   if (error) {
     return (
       <div className="text-center py-12">
-        <span className="text-4xl">❌</span>
-        <h2 className="text-xl font-semibold mt-4">Failed to load users</h2>
-        <p className="text-gray-500">{error instanceof Error ? error.message : 'Unknown error'}</p>
+        <span className="text-4xl">{isUserServiceUnavailable ? 'ℹ️' : '❌'}</span>
+        <h2 className="text-xl font-semibold mt-4">
+          {isUserServiceUnavailable ? 'User Management Unavailable' : 'Failed to load users'}
+        </h2>
+        <p className="text-gray-500 max-w-xl mx-auto">
+          {isUserServiceUnavailable
+            ? 'This environment is running without the user service. User administration is intentionally unavailable in the lean mortgage-core profile.'
+            : error instanceof Error
+              ? error.message
+              : 'Unknown error'}
+        </p>
       </div>
     );
   }

@@ -162,7 +162,7 @@ export default function UsersPage() {
                         At login, the user receives a JWT scoped to their default tenant. The <code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">POST /auth/switch-tenant</code> endpoint issues a new JWT for a different tenant without re-authentication.
                     </p>
                     <p>
-                        This means Adaeze can be <code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">admin</code> in Tenant A and <code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">user</code> in Tenant B — same email, same password, different permissions.
+                        This means Adaeze can be <code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">admin</code> in Tenant A and <code className="text-xs bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">user</code> in Tenant B — same email, same password, different tenant-scoped access.
                     </p>
                 </div>
             </section>

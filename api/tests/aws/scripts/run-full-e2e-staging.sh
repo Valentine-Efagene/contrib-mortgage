@@ -37,18 +37,14 @@ get_api_url() {
 }
 
 echo "Fetching API Gateway endpoints..."
-export USER_SERVICE_URL=$(get_api_url "qshelter-user-service-staging")
 export PROPERTY_SERVICE_URL=$(get_api_url "qshelter-property-service-staging")
 export MORTGAGE_SERVICE_URL=$(get_api_url "qshelter-mortgage-service-staging")
 export DOCUMENTS_SERVICE_URL=$(get_api_url "qshelter-documents-service-staging")
 export PAYMENT_SERVICE_URL=$(get_api_url "qshelter-payment-service-staging")
 export NOTIFICATION_SERVICE_URL=$(get_api_url "qshelter-notifications-staging")
 
-# Validate we got the URLs
-if [ -z "$USER_SERVICE_URL" ]; then
-    echo "ERROR: Could not discover user-service URL. Is the stack deployed?"
-    exit 1
-fi
+PARENT_API_BASE_URL="${PARENT_API_BASE_URL:-https://devapi.contribuild.ng}"
+export USER_SERVICE_URL="$PARENT_API_BASE_URL"
 
 # DynamoDB table name for role policies (for sync verification)
 export ROLE_POLICIES_TABLE="qshelter-staging-role-policies"
@@ -93,7 +89,7 @@ check_health() {
     fi
 }
 
-check_health "user-service" "$USER_SERVICE_URL"
+echo "  ⚠ user-service health check skipped (using parent API endpoint)"
 check_health "property-service" "$PROPERTY_SERVICE_URL"
 check_health "mortgage-service" "$MORTGAGE_SERVICE_URL"
 

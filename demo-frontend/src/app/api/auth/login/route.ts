@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { env } from '@/lib/env';
-import { joinUrl } from '@/lib/url';
 import { decodeJwt } from 'jose';
 import type { JwtPayload } from '@/lib/auth/types';
+import { extractTokenEnvelope, getAuthProviderName, getAuthProviderUrl } from '@/lib/auth/provider';
 
 const COOKIE_NAME = 'qshelter_access_token';
 const REFRESH_COOKIE_NAME = 'qshelter_refresh_token';
 
 export async function POST(request: NextRequest) {
   try {
-    if (!env.userServiceUrl) {
+    const loginUrl = getAuthProviderUrl('login');
+
+    if (!loginUrl) {
       return NextResponse.json(
-        { success: false, message: 'User service is not configured for this environment' },
+        { success: false, message: 'Authentication provider is not configured for this environment' },
         { status: 503 }
       );
     }
@@ -27,22 +28,23 @@ export async function POST(request: NextRequest) {
     }
 
     // Call backend login endpoint
-    const response = await fetch(joinUrl(env.userServiceUrl, '/auth/login'), {
+    const response = await fetch(loginUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
 
     const data = await response.json();
+    const tokenEnvelope = extractTokenEnvelope(data);
 
-    if (!response.ok || !data.success) {
+    if (!response.ok || !tokenEnvelope) {
       return NextResponse.json(
-        { success: false, message: data.error?.message || 'Login failed' },
+        { success: false, message: data.error?.message || `Login failed via ${getAuthProviderName()}` },
         { status: response.status }
       );
     }
 
-    const { accessToken, refreshToken, expiresIn } = data.data;
+    const { accessToken, refreshToken, expiresIn } = tokenEnvelope;
 
     // Decode JWT to get user info
     const payload = decodeJwt(accessToken) as unknown as JwtPayload;
@@ -68,13 +70,15 @@ export async function POST(request: NextRequest) {
       maxAge: expiresIn, // 15 minutes
     });
 
-    res.cookies.set(REFRESH_COOKIE_NAME, refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
+    if (refreshToken) {
+      res.cookies.set(REFRESH_COOKIE_NAME, refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 7, // 7 days
+      });
+    }
 
     return res;
   } catch (error) {

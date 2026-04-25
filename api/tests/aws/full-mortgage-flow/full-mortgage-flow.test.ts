@@ -46,7 +46,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 
 // Service URLs - MUST be set via environment (no localhost fallbacks)
-const USER_SERVICE_URL = process.env.USER_SERVICE_URL;
+const USER_SERVICE_URL = process.env.PARENT_API_BASE_URL || process.env.USER_SERVICE_URL || 'https://devapi.contribuild.ng';
 const PROPERTY_SERVICE_URL = process.env.PROPERTY_SERVICE_URL;
 const MORTGAGE_SERVICE_URL = process.env.MORTGAGE_SERVICE_URL || process.env.API_BASE_URL;
 const PAYMENT_SERVICE_URL = process.env.PAYMENT_SERVICE_URL;
@@ -57,7 +57,6 @@ const ROLE_POLICIES_TABLE = process.env.ROLE_POLICIES_TABLE || 'role-policies-st
 // Validate required environment variables
 function validateEnvVars() {
     const missing: string[] = [];
-    if (!USER_SERVICE_URL) missing.push('USER_SERVICE_URL');
     if (!PROPERTY_SERVICE_URL) missing.push('PROPERTY_SERVICE_URL');
     if (!MORTGAGE_SERVICE_URL) missing.push('MORTGAGE_SERVICE_URL or API_BASE_URL');
     if (!PAYMENT_SERVICE_URL) missing.push('PAYMENT_SERVICE_URL');
@@ -95,17 +94,17 @@ const TENANT_NAME = 'QShelter Demo';
 const TENANT_SUBDOMAIN = 'qshelter-demo';
 
 // Actors (all @mailsac.com for testable email verification)
-const ADMIN_EMAIL = 'adaeze@mailsac.com';
-const ADMIN_PASSWORD = 'password';
+const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL || 'adaeze@mailsac.com';
+const ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD || 'password';
 
-const CUSTOMER_EMAIL = 'chidi@mailsac.com';
-const CUSTOMER_PASSWORD = 'password';
+const CUSTOMER_EMAIL = process.env.TEST_CUSTOMER_EMAIL || 'chidi@mailsac.com';
+const CUSTOMER_PASSWORD = process.env.TEST_CUSTOMER_PASSWORD || 'password';
 
-const DEVELOPER_EMAIL = 'emeka@mailsac.com';
-const DEVELOPER_PASSWORD = 'password';
+const DEVELOPER_EMAIL = process.env.TEST_DEVELOPER_EMAIL || 'emeka@mailsac.com';
+const DEVELOPER_PASSWORD = process.env.TEST_DEVELOPER_PASSWORD || 'password';
 
-const LENDER_EMAIL = 'nkechi@mailsac.com';
-const LENDER_PASSWORD = 'password';
+const LENDER_EMAIL = process.env.TEST_LENDER_EMAIL || 'nkechi@mailsac.com';
+const LENDER_PASSWORD = process.env.TEST_LENDER_PASSWORD || 'password';
 
 // Unique test run ID — only used for idempotency keys, not for data
 const TEST_RUN_ID = randomUUID();
@@ -183,6 +182,10 @@ function lenderHeaders(accessToken: string): Record<string, string> {
 // actual file content is irrelevant for the application flow tests.
 function mockS3Url(folder: string, fileName: string): string {
     return `https://qshelter-uploads-staging.s3.amazonaws.com/${folder}/${randomUUID()}/${fileName}`;
+}
+
+function extractAccessToken(payload: any): string | undefined {
+    return payload?.data?.accessToken || payload?.body?.token || payload?.data?.token;
 }
 
 /**
@@ -385,9 +388,10 @@ describe('Full E2E Mortgage Flow', () => {
 
             expect(response.status).toBe(200);
             expect(response.body.success).toBe(true);
-            expect(response.body.data.accessToken).toBeDefined();
+            const token = extractAccessToken(response.body);
+            expect(token).toBeDefined();
 
-            adaezeAccessToken = response.body.data.accessToken;
+            adaezeAccessToken = token!;
 
             // Verify admin role is in the JWT
             const tokenPayload = JSON.parse(Buffer.from(adaezeAccessToken.split('.')[1], 'base64').toString());
@@ -594,9 +598,10 @@ describe('Full E2E Mortgage Flow', () => {
             }
             expect(acceptResponse.status).toBe(200);
             expect(acceptResponse.body.success).toBe(true);
-            expect(acceptResponse.body.data.accessToken).toBeDefined();
+            const token = extractAccessToken(acceptResponse.body);
+            expect(token).toBeDefined();
 
-            emekaAccessToken = acceptResponse.body.data.accessToken;
+            emekaAccessToken = token!;
             emekaId = acceptResponse.body.data.user.id;
 
             console.log(`✅ Emeka invited & accepted: ${emekaId} (role: agent)`);
@@ -671,9 +676,10 @@ describe('Full E2E Mortgage Flow', () => {
             }
             expect(acceptResponse.status).toBe(200);
             expect(acceptResponse.body.success).toBe(true);
-            expect(acceptResponse.body.data.accessToken).toBeDefined();
+            const token = extractAccessToken(acceptResponse.body);
+            expect(token).toBeDefined();
 
-            nkechiAccessToken = acceptResponse.body.data.accessToken;
+            nkechiAccessToken = token!;
             nkechiId = acceptResponse.body.data.user.id;
 
             console.log(`✅ Nkechi invited & accepted: ${nkechiId} (role: lender_ops)`);
@@ -1229,9 +1235,10 @@ describe('Full E2E Mortgage Flow', () => {
             }
             expect(response.status).toBe(201);
             expect(response.body.success).toBe(true);
-            expect(response.body.data.accessToken).toBeDefined();
+            const token = extractAccessToken(response.body);
+            expect(token).toBeDefined();
 
-            chidiAccessToken = response.body.data.accessToken;
+            chidiAccessToken = token!;
 
             const tokenPayload = JSON.parse(Buffer.from(chidiAccessToken.split('.')[1], 'base64').toString());
             chidiId = tokenPayload.sub;
@@ -2814,7 +2821,9 @@ describe('Full E2E Mortgage Flow', () => {
                     });
 
                 expect(loginResponse.status).toBe(200);
-                otherAdminToken = loginResponse.body.data.accessToken;
+                const token = extractAccessToken(loginResponse.body);
+                expect(token).toBeDefined();
+                otherAdminToken = token!;
             });
 
             it('Other tenant admin cannot access first tenant application', async () => {
@@ -2871,11 +2880,12 @@ describe('Full E2E Mortgage Flow', () => {
                     });
 
                 expect(signupResponse.status).toBe(201);
-                const emekaToken = signupResponse.body.data.accessToken;
+                const emekaToken = extractAccessToken(signupResponse.body);
+                expect(emekaToken).toBeDefined();
 
                 const response = await mortgageApi
                     .get(`/applications/${applicationId}`)
-                    .set(customerHeaders(emekaToken));
+                    .set(customerHeaders(emekaToken!));
 
                 expect([403, 404]).toContain(response.status);
             });

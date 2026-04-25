@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback, type React
 import { useRouter } from 'next/navigation';
 import type { UserSession, UserRole } from './types';
 import { hasRole, hasAnyRole, isAdmin } from './types';
+import { refreshTokenSingleton } from './refresh';
 
 interface AuthContextValue {
   user: UserSession | null;
@@ -95,7 +96,12 @@ export function AuthProvider({ children, initialSession = null }: AuthProviderPr
 
   const refreshInternal = async (): Promise<boolean> => {
     try {
-      const response = await fetch('/api/auth/refresh', { method: 'POST' });
+      const refreshed = await refreshTokenSingleton();
+      if (!refreshed) {
+        return false;
+      }
+
+      const response = await fetch('/api/auth/session');
       if (response.ok) {
         const data = await response.json();
         if (data.user) {

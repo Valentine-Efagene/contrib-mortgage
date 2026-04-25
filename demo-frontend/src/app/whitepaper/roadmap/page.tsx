@@ -76,7 +76,7 @@ const PHASES = [
             { id: 17, name: 'Vendor Connector Framework', status: 'planned', description: 'Pluggable adapters for external services (credit bureaus, payment gateways, title registries). Mock adapters for development and testing. Configuration-driven vendor selection per tenant.' },
             { id: 18, name: 'Reporting & Analytics', status: 'planned', description: 'Pipeline KPIs (conversion rate, time-to-close, phase durations). Risk reports (DTI distribution, default rates). Dashboards for admin, mortgage_ops, finance roles.' },
             { id: 19, name: 'Scalability & HA Infrastructure', status: 'planned', description: 'Multi-region deployment. Aurora read replicas. Lambda concurrency management. SQS reserved concurrency for critical consumers. CloudFront for API caching.' },
-            { id: 20, name: 'Security & IAM', status: 'planned', description: 'SSO integration (SAML/OIDC). Centralised RBAC policy engine middleware (Permission/RolePermission schema ready). Secret rotation automation. End-to-end encryption for PII. WAF rules for API Gateway.' },
+            { id: 20, name: 'Security & IAM', status: 'planned', description: 'SSO integration (SAML/OIDC). Stronger parent-integration trust boundaries, external role assertions, and explicit workflow-level enforcement. Secret rotation automation. End-to-end encryption for PII. WAF rules for API Gateway.' },
         ],
     },
 ];

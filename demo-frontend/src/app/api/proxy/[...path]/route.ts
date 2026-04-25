@@ -3,6 +3,7 @@ import { env } from '@/lib/env';
 import { joinUrl } from '@/lib/url';
 import { decodeJwt } from 'jose';
 import type { JwtPayload } from '@/lib/auth/types';
+import { extractTokenEnvelope, getAuthProviderUrl } from '@/lib/auth/provider';
 
 const COOKIE_NAME = 'qshelter_access_token';
 const REFRESH_COOKIE_NAME = 'qshelter_refresh_token';
@@ -233,23 +234,30 @@ async function attemptTokenRefresh(refreshToken: string): Promise<{
   expiresIn?: number;
 }> {
   try {
-    const response = await fetch(joinUrl(env.userServiceUrl, '/auth/refresh'), {
+    const refreshUrl = getAuthProviderUrl('refresh');
+
+    if (!refreshUrl) {
+      return { success: false };
+    }
+
+    const response = await fetch(refreshUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
     });
 
     const data = await response.json();
+    const tokenEnvelope = extractTokenEnvelope(data);
 
-    if (!response.ok || !data.success) {
+    if (!response.ok || !tokenEnvelope) {
       return { success: false };
     }
 
     return {
       success: true,
-      accessToken: data.data.accessToken,
-      newRefreshToken: data.data.refreshToken,
-      expiresIn: data.data.expiresIn,
+      accessToken: tokenEnvelope.accessToken,
+      newRefreshToken: tokenEnvelope.refreshToken,
+      expiresIn: tokenEnvelope.expiresIn,
     };
   } catch (error) {
     console.error('[Proxy] Token refresh error:', error);

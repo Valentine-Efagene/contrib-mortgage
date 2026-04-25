@@ -226,3 +226,40 @@ export interface Milestone {
 }
 
 export type AvailabilityStatus = 'available' | 'provisionally_available' | 'sold_out'
+
+export interface UserQueryParams extends QueryParams {
+    plan_id?: number | null
+    search?: string | null
+    application_from_date?: string | null
+    application_to_date?: string | null
+    application_status?: string | null
+    role?: RoleName | null
+    only_admins?: string | null
+    only_customers?: string | null
+}
+
+export interface QueryParams {
+    page?: string | null
+    limit?: string | null
+    offset?: string | null
+    search?: string | null
+    date_from?: string | null
+    date_to?: string | null
+}
+
+export interface ParentPaginatedResponse {
+    offset: number
+    limit: number
+    total_count: number
+    total_pages: number
+}
+
+export interface PaginatedUserResponseBody extends ParentPaginatedResponse {
+    users: User[]
+    overview: {
+        admin_count: number
+        user_count: number
+        developer_count: 3
+        employee_count: 3
+    }
+}
