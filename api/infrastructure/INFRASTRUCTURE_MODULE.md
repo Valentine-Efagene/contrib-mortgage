@@ -91,7 +91,6 @@ The stack still references services from parent directory:
 
 ```typescript
 // In lib/real-estate-stack.ts
-lambda.Code.fromAsset(path.join(__dirname, "../services/user-service"));
 lambda.Code.fromAsset(path.join(__dirname, "../services/mortgage-service"));
 lambda.Code.fromAsset(path.join(__dirname, "../services/property-service"));
 lambda.Code.fromAsset(path.join(__dirname, "../services/authorizer-service"));
@@ -122,7 +121,6 @@ If moving to a separate repo:
    ```
 
 2. **Handle service code**:
-
    - **Option A**: Git submodules for service repos
    - **Option B**: Build artifacts from CI/CD
    - **Option C**: Docker images deployed to ECR
@@ -131,13 +129,13 @@ If moving to a separate repo:
 
    ```typescript
    // Instead of relative paths
-   lambda.Code.fromAsset(path.join(__dirname, "../services/user-service"));
+   lambda.Code.fromAsset(path.join(__dirname, "../services/mortgage-service"));
 
    // Use build artifacts
-   lambda.Code.fromAsset("./build/user-service.zip");
+   lambda.Code.fromAsset("./build/mortgage-service.zip");
 
    // Or Docker
-   lambda.DockerImageCode.fromImageAsset("./services/user-service");
+   lambda.DockerImageCode.fromImageAsset("./services/mortgage-service");
    ```
 
 4. **CI/CD Integration**:

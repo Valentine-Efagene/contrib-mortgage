@@ -159,7 +159,7 @@ export class LocalStackStack extends cdk.Stack {
         );
 
         // === CloudWatch Log Groups ===
-        const serviceLogGroups = ['user-service', 'property-service', 'mortgage-service', 'notifications-service'];
+        const serviceLogGroups = ['property-service', 'mortgage-service', 'notifications-service'];
         for (const service of serviceLogGroups) {
             new logs.LogGroup(this, `${service.replace('-', '')}LogGroup`, {
                 logGroupName: `/aws/lambda/${prefix}-${service}`,

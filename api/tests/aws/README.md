@@ -86,7 +86,7 @@ Complete end-to-end mortgage application flow:
 ### Services not found
 
 ```
-❌ ERROR: Required services not deployed: user-service property-service
+❌ ERROR: Required services not deployed: property-service
 ```
 
 Deploy the missing services:

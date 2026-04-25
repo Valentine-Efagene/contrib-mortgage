@@ -47,7 +47,8 @@ The following rules override older guidance where they conflict.
 
 ## Core Architecture
 
-- **Multi-tenant SaaS platform** for real estate management with user authentication, property listings, mortgage/installment purchases, and document workflows.
+- **Multi-tenant FSM SaaS engine** focused on onboarding verification and payment workflows for integrator applications.
+- **Integration boundary**: Parent applications own user management and property/catalog management. QShelter validates external references at API boundaries and executes FSM transitions.
 - **Serverless-first architecture**: AWS Lambda functions behind API Gateway, deployed via Serverless Framework.
 - **Database**: MySQL with Prisma ORM. Schema lives in `shared/common/prisma/schema.prisma`.
 - **Local development**: LocalStack for AWS emulation, Docker Compose for MySQL.
@@ -136,8 +137,7 @@ services/
 ├── notification-service/   # Email/SMS notifications via SNS
 ├── payment-service/        # Payment processing
 ├── property-service/       # Property listings and units
-├── uploader-service/       # File upload via presigned S3 URLs
-└── user-service/           # User management and authentication
+└── uploader-service/       # File upload via presigned S3 URLs
 ```
 
 ### Authentication Architecture
@@ -670,7 +670,7 @@ Use the deployment script for seamless AWS deployment:
 
 **Service Deployment Order:**
 
-1. `user-service` - Must be first, creates the HTTP API Gateway, stores ID in `/qshelter/{stage}/http-api-id`
+1. Deploy the API-owning service first so `/qshelter/{stage}/http-api-id` exists
 2. All other services attach to the existing HTTP API
 
 **Database Access:**
@@ -731,14 +731,14 @@ Use the deployment script for seamless AWS deployment:
 
 ### SSM Parameters Reference
 
-| Parameter                                | Created By   | Description                            |
-| ---------------------------------------- | ------------ | -------------------------------------- |
-| `/qshelter/{stage}/database-secret-arn`  | CDK          | Secrets Manager ARN for DB credentials |
-| `/qshelter/{stage}/db-host`              | CDK          | Aurora MySQL endpoint                  |
-| `/qshelter/{stage}/db-port`              | CDK          | Database port (3306)                   |
-| `/qshelter/{stage}/db-security-group-id` | CDK          | RDS security group ID                  |
-| `/qshelter/{stage}/http-api-id`          | user-service | HTTP API Gateway ID                    |
-| `/qshelter/{stage}/s3-bucket-name`       | CDK          | Uploads S3 bucket                      |
+| Parameter                                | Created By         | Description                            |
+| ---------------------------------------- | ------------------ | -------------------------------------- |
+| `/qshelter/{stage}/database-secret-arn`  | CDK                | Secrets Manager ARN for DB credentials |
+| `/qshelter/{stage}/db-host`              | CDK                | Aurora MySQL endpoint                  |
+| `/qshelter/{stage}/db-port`              | CDK                | Database port (3306)                   |
+| `/qshelter/{stage}/db-security-group-id` | CDK                | RDS security group ID                  |
+| `/qshelter/{stage}/http-api-id`          | API-owning service | HTTP API Gateway ID                    |
+| `/qshelter/{stage}/s3-bucket-name`       | CDK                | Uploads S3 bucket                      |
 
 ### Post-Deployment Checklist
 
@@ -756,7 +756,7 @@ After every AWS deployment, you MUST:
 3. **Verify health endpoints**:
 
    ```bash
-   curl -s https://<user-service-url>/health
+   curl -s https://<mortgage-service-url>/health
    curl -s https://<property-service-url>/health
    # ... all services
    ```
@@ -802,11 +802,11 @@ Two environment files exist:
 
 ```bash
 # Get all service endpoints from CloudFormation
-aws cloudformation describe-stacks --stack-name qshelter-user-service-staging \
+aws cloudformation describe-stacks --stack-name qshelter-property-service-staging \
   --query "Stacks[0].Outputs[?contains(OutputKey, 'HttpApiUrl')].OutputValue" --output text
 
 # Or use serverless info
-cd services/user-service && npx serverless info --stage staging
+cd services/property-service && npx serverless info --stage staging
 ```
 
 **Variables to populate after bootstrap**:

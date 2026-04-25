@@ -39,12 +39,12 @@ if [[ "$SETUP_PROFILE" != "full" && "$SETUP_PROFILE" != "mortgage-core" ]]; then
 fi
 
 if [[ "$SETUP_PROFILE" == "mortgage-core" ]]; then
-  log_info "Setup profile: mortgage-core (user-service and property-service will be skipped)"
+  log_info "Setup profile: mortgage-core (property-service will be skipped)"
 else
   log_info "Setup profile: full"
 fi
 
-ALL_SERVICES=("user-service" "property-service" "mortgage-service" "documents-service" "payment-service" "notification-service" "uploader-service")
+ALL_SERVICES=("property-service" "mortgage-service" "documents-service" "payment-service" "notification-service" "uploader-service")
 if [[ "$SETUP_PROFILE" == "mortgage-core" ]]; then
   ACTIVE_SERVICES=("mortgage-service" "documents-service" "payment-service" "notification-service" "uploader-service")
 else
@@ -53,7 +53,6 @@ fi
 
 get_service_label() {
   case "$1" in
-    user-service) echo "User Service" ;;
     property-service) echo "Property Service" ;;
     mortgage-service) echo "Mortgage Service" ;;
     documents-service) echo "Documents Service" ;;
@@ -267,7 +266,6 @@ log_success "Deployment verified"
 DEMO_ENV_FILE="$REPO_ROOT/../demo-frontend/.env"
 if [ -d "$REPO_ROOT/../demo-frontend" ]; then
   log_info "Updating demo-frontend .env with service URLs..."
-  USER_URL="${SERVICE_URLS[user-service]:-}"
   PROPERTY_URL="${SERVICE_URLS[property-service]:-}"
   MORTGAGE_URL="${SERVICE_URLS[mortgage-service]:-}"
   DOCUMENTS_URL="${SERVICE_URLS[documents-service]:-}"
@@ -285,7 +283,7 @@ if [ -d "$REPO_ROOT/../demo-frontend" ]; then
 
 # Service URLs (LocalStack REST API Gateway)
 # Pattern: http://localhost:4566/restapis/{api-id}/localstack/_user_request_
-NEXT_PUBLIC_USER_SERVICE_URL=${USER_URL}
+NEXT_PUBLIC_USER_SERVICE_URL=
 NEXT_PUBLIC_PROPERTY_SERVICE_URL=${PROPERTY_URL}
 NEXT_PUBLIC_MORTGAGE_SERVICE_URL=${MORTGAGE_URL}
 NEXT_PUBLIC_DOCUMENTS_SERVICE_URL=${DOCUMENTS_URL}

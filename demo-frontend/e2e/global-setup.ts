@@ -16,7 +16,6 @@ dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
 // ─── Configuration ──────────────────────────────────────────────────────────
 
 const SERVICE_URLS: Record<string, string> = {
-    user: process.env.NEXT_PUBLIC_USER_SERVICE_URL || '',
     property: process.env.NEXT_PUBLIC_PROPERTY_SERVICE_URL || '',
     mortgage: process.env.NEXT_PUBLIC_MORTGAGE_SERVICE_URL || '',
     documents: process.env.NEXT_PUBLIC_DOCUMENTS_SERVICE_URL || '',
@@ -40,16 +39,16 @@ function log(msg: string) {
 }
 
 /**
- * Wait for the user-service /health to return 200 with db confirmation.
+ * Wait for a core backend service /health to return 200 with db confirmation.
  * This covers Aurora Serverless cold-start and Docker MySQL startup.
  */
 async function waitForDatabase(deadline: number): Promise<void> {
-    const url = SERVICE_URLS.user;
-    if (!url) throw new Error('NEXT_PUBLIC_USER_SERVICE_URL is not set in .env');
+    const url = SERVICE_URLS.mortgage || SERVICE_URLS.property || SERVICE_URLS.payment;
+    if (!url) throw new Error('No core service URL is set in .env for DB readiness check');
 
     let attempt = 0;
     let lastError = '';
-    log('Waiting for database to be ready (via user-service /health)…');
+    log('Waiting for database to be ready (via core service /health)...');
 
     while (Date.now() < deadline) {
         attempt++;

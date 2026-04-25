@@ -25,25 +25,8 @@ function VerifyEmailContent() {
             return;
         }
 
-        const verifyEmail = async () => {
-            try {
-                const response = await fetch(`/api/proxy/user/auth/verify-email?token=${token}`);
-                const data = await response.json();
-
-                if (response.ok && data.success) {
-                    setStatus('success');
-                    setMessage(data.data?.message || 'Email verified successfully!');
-                } else {
-                    setStatus('error');
-                    setMessage(data.error?.message || data.message || 'Failed to verify email');
-                }
-            } catch (error) {
-                setStatus('error');
-                setMessage(error instanceof Error ? error.message : 'An error occurred during verification');
-            }
-        };
-
-        verifyEmail();
+        setStatus('error');
+        setMessage('Email verification is handled by the parent application. Use the parent verification link to continue.');
     }, [token]);
 
     return (

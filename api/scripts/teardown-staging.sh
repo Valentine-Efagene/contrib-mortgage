@@ -87,7 +87,6 @@ remove_services() {
         "mortgage-service"
         "property-service"
         "uploader-service"
-        "user-service"
     )
     
     for service in "${SERVICES[@]}"; do

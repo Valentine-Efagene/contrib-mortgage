@@ -11,7 +11,6 @@ This CDK stack deploys:
 - **ElastiCache**: Redis/Valkey cluster for caching
 - **DynamoDB**: Role policies table for Lambda authorizer
 - **Lambda Functions**:
-  - User Service (authentication, users, roles, permissions)
   - Mortgage Service (mortgages, payments, wallets)
   - Property Service (properties, amenities, media)
   - Authorizer (JWT validation and RBAC)
@@ -47,7 +46,6 @@ export JWT_SECRET=your-super-secret-jwt-key
 
 The stack references services from parent directory:
 
-- `../services/user-service`
 - `../services/mortgage-service`
 - `../services/property-service`
 - `../services/authorizer-service`
@@ -91,7 +89,6 @@ After deployment, you'll get:
 ```
 Outputs:
   ApiUrl                    - API Gateway endpoint
-  UserServiceLambdaArn      - User service Lambda ARN
   MortgageServiceLambdaArn  - Mortgage service Lambda ARN
   PropertyServiceLambdaArn  - Property service Lambda ARN
   AuthorizerLambdaArn       - Authorizer Lambda ARN
@@ -145,11 +142,6 @@ All functions:
 
 - REST API with custom domain support
 - Path-based routing:
-  - `/auth/*` → User Service (no auth)
-  - `/users/*` → User Service (authorized)
-  - `/roles/*` → User Service (authorized)
-  - `/permissions/*` → User Service (authorized)
-  - `/tenants/*` → User Service (authorized)
   - `/mortgages/*` → Mortgage Service (authorized)
   - `/mortgage-types/*` → Mortgage Service (authorized)
   - `/payments/*` → Mortgage Service (authorized)
@@ -184,9 +176,6 @@ _Costs vary based on actual usage, data transfer, and storage._
 Services can run locally:
 
 ```bash
-# User Service
-cd ../services/user-service && npm run start:dev
-
 # Mortgage Service
 cd ../services/mortgage-service && npm run start:dev
 
@@ -209,9 +198,6 @@ cdk deploy       # Apply changes
 ```bash
 # Authorizer
 aws logs tail /aws/lambda/AuthorizerLambda --follow
-
-# User Service
-aws logs tail /aws/lambda/UserServiceLambda --follow
 ```
 
 ## Cleanup
@@ -248,7 +234,7 @@ CloudWatch metrics automatically created for:
 
 1. Check AWS credentials: `aws sts get-caller-identity`
 2. Verify CDK bootstrap: `cdk bootstrap --show-template`
-3. Check service builds: `cd ../services/user-service && npm run build`
+3. Check service builds: `cd ../services/mortgage-service && npm run build`
 
 ### Lambda Timeout
 
@@ -308,4 +294,5 @@ For issues or questions about the infrastructure:
 
 **License**: MIT  
 **Maintained by**: Real Estate Platform Team
+
 # qshelter-infrastructure-infra-for-v3

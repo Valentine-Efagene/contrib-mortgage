@@ -49,11 +49,6 @@ provider:
             - secretsmanager:GetSecretValue
           Resource:
             - arn:aws:secretsmanager:${self:provider.region}:*:secret:qshelter/${self:provider.stage}/*
-        - Effect: Allow
-          Action:
-            - events:PutEvents
-          Resource:
-            - arn:aws:events:${self:provider.region}:*:event-bus/*
 
 package:
   individually: true
@@ -124,15 +119,6 @@ functions:
           arn: ${ssm:/qshelter/${self:provider.stage}/mortgage-events-queue-arn, ''}
           batchSize: 10
           functionResponseType: ReportBatchItemFailures
-
-  # FSM event listener (triggered by EventBridge)
-  fsmEventHandler:
-    handler: dist/fsm-event-handler.handler
-    package:
-      patterns:
-        - '!**'
-        - 'dist/fsm-event-handler.mjs'
-        - 'dist/fsm-event-handler.mjs.map'
 
 plugins:
   - serverless-localstack

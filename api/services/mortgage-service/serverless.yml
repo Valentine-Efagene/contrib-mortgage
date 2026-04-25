@@ -37,12 +37,6 @@ provider:
           Resource:
             - arn:aws:secretsmanager:${self:provider.region}:*:secret:qshelter/${self:provider.stage}/*
             - ${ssm:/qshelter/${self:provider.stage}/database-secret-arn, 'arn:aws:secretsmanager:us-east-1:000000000000:secret:placeholder'}
-        # EventBridge access
-        - Effect: Allow
-          Action:
-            - events:PutEvents
-          Resource:
-            - arn:aws:events:${self:provider.region}:*:event-bus/*
         # SNS access for notifications
         - Effect: Allow
           Action:
@@ -109,11 +103,6 @@ functions:
       - httpApi:
           path: /{proxy+}
           method: ANY
-
-  # FSM event listener (triggered by EventBridge)
-  # Note: EventBridge bus name will be fetched from ConfigService at runtime
-  fsmEventHandler:
-    handler: dist/fsm-event-handler.handler
 
   # SQS consumer for payment phase completion events
   # Receives PAYMENT_PHASE_COMPLETED from payment-service to orchestrate next phase

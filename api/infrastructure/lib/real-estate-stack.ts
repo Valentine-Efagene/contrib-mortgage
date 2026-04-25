@@ -216,12 +216,6 @@ export class RealEstateStack extends cdk.Stack {
     );
 
     // === CloudWatch Log Groups for Services ===
-    new logs.LogGroup(this, 'UserServiceLogGroup', {
-      logGroupName: `/aws/lambda/${prefix}-user-service`,
-      retention: logs.RetentionDays.ONE_WEEK,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
-    });
-
     new logs.LogGroup(this, 'PropertyServiceLogGroup', {
       logGroupName: `/aws/lambda/${prefix}-property-service`,
       retention: logs.RetentionDays.ONE_WEEK,
@@ -434,7 +428,7 @@ export class RealEstateStack extends cdk.Stack {
       description: 'Google OAuth Client Secret',
     });
 
-    // NOTE: HTTP API ID parameter is created by user-service when it deploys the HTTP API Gateway
+    // NOTE: HTTP API ID parameter is created by the API-owning service during deployment
     // Do NOT create /qshelter/${stage}/http-api-id here to avoid conflicts
 
     // === Notification Service Secrets ===

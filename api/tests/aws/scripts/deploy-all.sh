@@ -27,7 +27,6 @@ echo ""
 # Services to deploy (in order - authorizer first)
 SERVICES=(
     "authorizer-service"
-    "user-service"
     "property-service"
     "documents-service"
     "mortgage-service"

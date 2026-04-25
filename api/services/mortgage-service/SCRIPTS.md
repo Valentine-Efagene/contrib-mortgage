@@ -66,7 +66,6 @@ These tests run against the deployed LocalStack environment. **Make sure LocalSt
 | `npm run test:e2e:localstack:chidi`             | Run the Chidi-Lekki mortgage scenario  |
 | `npm run test:e2e:localstack:payment-change`    | Run the payment method change scenario |
 | `npm run test:e2e:localstack:property-transfer` | Run the property transfer scenario     |
-| `npm run test:e2e:localstack:jinx`              | Run the Jinx workflow builder scenario |
 
 ### Base E2E Script
 
@@ -92,11 +91,6 @@ Each scenario is a complete user story with named actors:
 
 - **Actors**: Emeka (seller), Funke (buyer), Adaeze (admin)
 - **Story**: Emeka sells his property unit to Funke; system handles contract transfer, payment allocation, and notifications
-
-### 4. Jinx Workflow Builder (`jinx-workflow-builder`)
-
-- **Actors**: Jinx (admin)
-- **Story**: Jinx configures custom payment method workflows with phases and steps
 
 ## Quick Start
 

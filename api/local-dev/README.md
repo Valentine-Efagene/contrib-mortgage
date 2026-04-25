@@ -13,7 +13,7 @@ pnpm test:e2e         # Run all e2e tests
 
 ### Lean LocalStack Profile (Mortgage Core)
 
-For a leaner local run that skips `user-service` and `property-service` deployment:
+For a leaner local run that skips `property-service` deployment:
 
 ```bash
 cd api/local-dev
@@ -40,7 +40,7 @@ This uses `QSHELTER_SETUP_PROFILE=mortgage-core` and writes empty
 │         │                 │                 │                    │
 │  ┌──────┴─────────────────┴─────────────────┴───────┐           │
 │  │                Service Under Test                 │           │
-│  │  (mortgage-service, user-service, etc.)          │           │
+│  │  (mortgage-service, payment-service, etc.)       │           │
 │  └──────────────────────────────────────────────────┘           │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘

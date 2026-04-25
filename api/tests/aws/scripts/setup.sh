@@ -285,7 +285,6 @@ echo_step "Step 4: Deploying All Services"
 # Services to deploy (in order - authorizer first)
 SERVICES=(
     "authorizer-service"
-    "user-service"
     "property-service"
     "documents-service"
     "mortgage-service"
@@ -474,15 +473,8 @@ get_api_url() {
     echo "http://${api_id}.execute-api.localhost.localstack.cloud:4566/localstack"
 }
 
-USER_SERVICE_URL=$(get_api_url "qshelter-user-service-localstack")
 PROPERTY_SERVICE_URL=$(get_api_url "qshelter-property-service-localstack")
 MORTGAGE_SERVICE_URL=$(get_api_url "qshelter-mortgage-service-localstack")
-
-if [ -n "$USER_SERVICE_URL" ]; then
-    echo "    ✓ user-service: $USER_SERVICE_URL"
-else
-    echo_error "user-service not found"
-fi
 
 if [ -n "$PROPERTY_SERVICE_URL" ]; then
     echo "    ✓ property-service: $PROPERTY_SERVICE_URL"

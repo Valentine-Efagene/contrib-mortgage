@@ -3,8 +3,6 @@ packages:
   - 'shared/database'
   - 'shared/common'
   - 'shared/event-bus'
-  - 'services/user-service'
-  - 'services/user-service-v2'
   - 'services/mortgage-service'
   - 'services/payment-service'
   - 'services/property-service'

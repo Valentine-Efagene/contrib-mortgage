@@ -1,30 +1,8 @@
 'use client';
 
 import { useAuth } from '@/lib/auth/auth-context';
-import { useQuery } from '@tanstack/react-query';
 
 const TENANT_ID_KEY = 'qshelter_tenant_id';
-
-interface BootstrapStatus {
-    bootstrapped: boolean;
-    tenantId?: string;
-    tenantName?: string;
-    subdomain?: string;
-    message?: string;
-}
-
-/**
- * Fetch bootstrap status via the Next.js proxy (avoids CORS issues)
- */
-async function fetchBootstrapStatus(): Promise<BootstrapStatus> {
-    const response = await fetch('/api/proxy/user/admin/public/bootstrap-status');
-    if (!response.ok) {
-        throw new Error(`Failed to fetch bootstrap status: ${response.status}`);
-    }
-    const data = await response.json();
-    // Proxy returns the backend response directly
-    return data.data ?? data;
-}
 
 /**
  * Store tenantId in localStorage (called after bootstrap)
@@ -66,22 +44,6 @@ export function useTenant() {
     const { user, isLoading: authLoading } = useAuth();
     const storedTenantId = getStoredTenantId();
 
-    // Only fetch from API if we don't have tenantId in localStorage or auth context
-    const shouldFetch = !user?.tenantId && !authLoading && !storedTenantId;
-
-    const { data: bootstrapStatus, isLoading: statusLoading, error: statusError } = useQuery({
-        queryKey: ['bootstrap-status'],
-        queryFn: fetchBootstrapStatus,
-        enabled: shouldFetch,
-        staleTime: 5 * 60 * 1000, // Cache for 5 minutes
-        retry: 1,
-    });
-
-    // Store tenantId in localStorage when we get it from API
-    if (bootstrapStatus?.bootstrapped && bootstrapStatus.tenantId && !storedTenantId) {
-        setStoredTenantId(bootstrapStatus.tenantId);
-    }
-
     // If authenticated, use tenantId from JWT
     if (user?.tenantId) {
         return {
@@ -109,29 +71,11 @@ export function useTenant() {
         };
     }
 
-    // Check if we're loading from API
-    if (statusLoading) {
-        return {
-            tenantId: null,
-            isLoading: true,
-            error: null,
-        };
-    }
-
-    // Check if API returned bootstrap status
-    if (bootstrapStatus?.bootstrapped && bootstrapStatus.tenantId) {
-        return {
-            tenantId: bootstrapStatus.tenantId,
-            isLoading: false,
-            error: null,
-        };
-    }
-
     // No tenantId available
     return {
         tenantId: null,
         isLoading: false,
-        error: statusError?.message || 'No tenant configured. Please run Bootstrap first from the home page.',
+        error: 'No tenant configured. Tenant context must come from parent authentication or local setup.',
     };
 }
 

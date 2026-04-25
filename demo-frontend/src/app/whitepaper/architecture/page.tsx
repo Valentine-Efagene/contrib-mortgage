@@ -12,10 +12,10 @@ import {
 
 const SERVICES = [
     {
-        name: 'user-service',
-        port: 3001,
-        description: 'Authentication, user management, roles, organisations, tenant bootstrap. Creates the HTTP API Gateway and stores its ID in SSM.',
-        endpoints: ['POST /auth/register', 'POST /auth/login', 'POST /auth/switch-tenant', 'POST /bootstrap', 'CRUD /organizations', 'CRUD /roles'],
+        name: 'parent-auth-api',
+        port: 'external',
+        description: 'External integration API for authentication, personas, and account lifecycle. QShelter consumes this boundary rather than owning auth runtime.',
+        endpoints: ['POST /auth/login', 'POST /auth/refresh', 'GET /auth/personas', 'GET /auth/profile'],
     },
     {
         name: 'mortgage-service',
@@ -195,8 +195,8 @@ export default function ArchitecturePage() {
                                     <span className="text-sm font-medium">HTTP API v2 (shared)</span>
                                 </div>
                                 <div className="text-xs text-zinc-500 space-y-1">
-                                    <p><strong>Created by:</strong> user-service (stores ID in SSM)</p>
-                                    <p><strong>Consumers:</strong> All 6 other services attach to it</p>
+                                    <p><strong>Provisioning:</strong> API owning service writes HTTP API ID to SSM</p>
+                                    <p><strong>Consumers:</strong> Core backend services attach via shared API ID</p>
                                     <p><strong>Timeout:</strong> 120s · <strong>Access boundary:</strong> tenant-scoped API enforcement</p>
                                 </div>
                             </CardContent>
@@ -209,7 +209,6 @@ export default function ArchitecturePage() {
                             <div className="text-sm font-medium mb-3">7 Lambda Functions (Private Subnets)</div>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 {[
-                                    { name: 'user', note: 'Creates API GW' },
                                     { name: 'mortgage', note: 'SQS consumer' },
                                     { name: 'property', note: '' },
                                     { name: 'payment', note: 'SQS consumer' },
@@ -471,7 +470,7 @@ export default function ArchitecturePage() {
                         <Card>
                             <CardContent className="pt-4 space-y-2">
                                 <div className="text-sm font-medium">Serverless Framework v4</div>
-                                <p className="text-xs text-zinc-500">Each service: <code className="text-[10px] bg-zinc-100 dark:bg-zinc-800 px-1 rounded">npm run build</code> → esbuild → <code className="text-[10px] bg-zinc-100 dark:bg-zinc-800 px-1 rounded">sls deploy</code>. user-service deploys first (creates API GW).</p>
+                                <p className="text-xs text-zinc-500">Each service: <code className="text-[10px] bg-zinc-100 dark:bg-zinc-800 px-1 rounded">npm run build</code> → esbuild → <code className="text-[10px] bg-zinc-100 dark:bg-zinc-800 px-1 rounded">sls deploy</code>. Deploy the API-owning service first so <code className="text-[10px] bg-zinc-100 dark:bg-zinc-800 px-1 rounded">/qshelter/{'{stage}'}/http-api-id</code> exists.</p>
                                 <div className="flex gap-1 flex-wrap">
                                     <Badge variant="outline" className="text-[10px] font-mono">serverless.yml</Badge>
                                     <Badge variant="outline" className="text-[10px] font-mono">serverless.localstack.yml</Badge>
@@ -495,7 +494,7 @@ export default function ArchitecturePage() {
             <section className="space-y-4">
                 <h2 className="text-2xl font-semibold">Services</h2>
                 <p className="text-[15px] text-zinc-600 dark:text-zinc-400">
-                    All services run on Node.js 20 with 512 MB memory. The user-service deploys first and creates the HTTP API Gateway; all other services attach to it.
+                    Core services run on Node.js 20 with 512 MB memory. Authentication is delegated to the parent integration API.
                 </p>
                 <div className="space-y-4">
                     {SERVICES.map((service) => (

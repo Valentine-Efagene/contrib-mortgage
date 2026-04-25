@@ -12,7 +12,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
-import { requireTenantId } from '@/lib/hooks/use-tenant';
 
 function RegisterContent() {
   const router = useRouter();
@@ -46,57 +45,8 @@ function RegisterContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters');
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      // Get tenantId from storage (set during bootstrap)
-      const tenantId = requireTenantId();
-
-      const response = await fetch('/api/proxy/user/auth/signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          email: formData.email,
-          password: formData.password,
-          tenantId,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.error?.message || 'Registration failed');
-      }
-
-      toast.success('Registration successful! Please check your email to verify your account.');
-      // Preserve co-applicant token across the login redirect
-      const coApplicantToken = searchParams.get('coApplicantToken') || sessionStorage.getItem('coApplicantToken');
-      if (coApplicantToken) {
-        router.push(`/login?coApplicantToken=${encodeURIComponent(coApplicantToken)}`);
-      } else {
-        router.push('/login');
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Registration failed';
-      setError(message);
-      toast.error(message);
-    } finally {
-      setIsLoading(false);
-    }
+    setError('Self-service registration is handled by the parent application.');
+    toast.error('Registration is handled by the parent application.');
   };
 
   const handleGoogleSignUp = async () => {

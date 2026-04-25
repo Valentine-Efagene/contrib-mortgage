@@ -65,7 +65,8 @@ Any files at the workspace root level (other than `.github/`, `.gitignore`, and 
 
 ## Core Architecture
 
-- **Multi-tenant SaaS platform** for real estate management with user authentication, property listings, mortgage/installment purchases, and document workflows.
+- **Multi-tenant FSM SaaS engine** focused on onboarding verification and payment workflows for integrator applications.
+- **Integration boundary**: Parent applications own user management and property/catalog management. QShelter validates external references at API boundaries and executes FSM transitions.
 - **Serverless-first architecture**: AWS Lambda functions behind API Gateway, deployed via Serverless Framework.
 - **Database**: MySQL with Prisma ORM. Schema lives in `api/shared/common/prisma/schema.prisma`.
 - **Local development**: LocalStack for AWS emulation, Docker Compose for MySQL (`api/local-dev/docker-compose.yml`).

@@ -89,7 +89,7 @@ check_health() {
     fi
 }
 
-echo "  ⚠ user-service health check skipped (using parent API endpoint)"
+echo "  ⚠ parent auth endpoint health check skipped (external service)"
 check_health "property-service" "$PROPERTY_SERVICE_URL"
 check_health "mortgage-service" "$MORTGAGE_SERVICE_URL"
 check_health "payment-service" "$PAYMENT_SERVICE_URL"

@@ -9,7 +9,7 @@
 #    - Orphaned IAM role: cdk-hnb659fds-cfn-exec-role-{account}-{region}
 #    - CDKToolkit stack stuck in REVIEW_IN_PROGRESS
 # 2. CloudFormation does NOT support SSM SecureString parameters - use Secrets Manager instead
-# 3. The http-api-id SSM parameter is created by user-service (not CDK infra)
+# 3. The http-api-id SSM parameter must exist before dependent services attach
 # 4. RDS security group needs ingress rule for local IP to run migrations
 # 5. Auth is handled by JWT verification in shared Express middleware (no Lambda authorizer)
 # 6. SSM pagination: ConfigService MUST paginate (MaxResults default=10, we have 20+ params)
@@ -275,7 +275,6 @@ update_common_package() {
     log_step "Step 3.5: Updating @valentine-efagene/qshelter-common in all services"
     
     SERVICES=(
-        "user-service"
         "property-service"
         "mortgage-service"
         "documents-service"
@@ -302,10 +301,9 @@ update_common_package() {
 deploy_services() {
     log_step "Step 5: Deploying Application Services"
     
-    # Order matters: user-service creates the HTTP API Gateway
-    # Other services attach to it via the http-api-id SSM parameter
+    # Order matters: deploy core API producers first
+    # Other services attach to the shared http-api-id SSM parameter
     SERVICES=(
-        "user-service"
         "property-service"
         "mortgage-service"
         "documents-service"
@@ -400,7 +398,6 @@ print_endpoints() {
     log_info "Fetching service endpoints..."
     
     SERVICES=(
-        "user-service"
         "property-service"
         "mortgage-service"
         "documents-service"

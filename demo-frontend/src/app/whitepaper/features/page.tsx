@@ -122,7 +122,7 @@ const FEATURES = [
     },
     {
         domain: 'Organisation Onboarding',
-        service: 'user-service',
+        service: 'mortgage-service + parent integration API',
         items: [
             'OnboardingFlow defines the sequence of phases external organisations go through to join the platform',
             'OrganizationOnboarding tracks an org\'s progress through the flow',

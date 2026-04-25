@@ -17,13 +17,14 @@ api/
 
 ## Services
 
-- `user-service`
 - `property-service`
 - `mortgage-service`
 - `documents-service`
 - `payment-service`
 - `notification-service`
 - `uploader-service`
+
+Auth and persona management are provided by the parent integration API.
 
 ## Architecture summary
 

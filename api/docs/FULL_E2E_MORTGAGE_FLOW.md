@@ -77,12 +77,12 @@ This scenario walks through the complete lifecycle of a MREIF 10/90 mortgage app
 
 ## Services Involved
 
-| Service          | Description                                         |
-| ---------------- | --------------------------------------------------- |
-| user-service     | Auth, users, roles, organizations, tenant bootstrap |
-| property-service | Properties, variants, units                         |
-| mortgage-service | Applications, phases, plans, document workflows     |
-| payment-service  | Wallets, credits, auto-allocation, installments     |
+| Service          | Description                                          |
+| ---------------- | ---------------------------------------------------- |
+| parent auth API  | Auth, personas, and integration-managed user context |
+| property-service | Properties, variants, units                          |
+| mortgage-service | Applications, phases, plans, document workflows      |
+| payment-service  | Wallets, credits, auto-allocation, installments      |
 
 All services are deployed to AWS staging behind API Gateway with a Lambda authorizer.
 

@@ -42,13 +42,13 @@ Only after BOTH stages approve can the documentation phase complete.
 
 ## Services Involved
 
-| Service              | Port (Local) | Responsibilities                                  |
-| -------------------- | ------------ | ------------------------------------------------- |
-| user-service         | 3002         | Auth, users, roles, permissions, tenant bootstrap |
-| property-service     | 3003         | Properties, variants, units                       |
-| mortgage-service     | Lambda       | Payment plans, methods, applications, phases      |
-| notification-service | 3004         | Event handling, notifications                     |
-| payment-service      | 3005         | Wallet, payment processing                        |
+| Service              | Port (Local) | Responsibilities                                 |
+| -------------------- | ------------ | ------------------------------------------------ |
+| parent auth API      | external     | Auth, personas, and integration-managed identity |
+| property-service     | 3003         | Properties, variants, units                      |
+| mortgage-service     | Lambda       | Payment plans, methods, applications, phases     |
+| notification-service | 3004         | Event handling, notifications                    |
+| payment-service      | 3005         | Wallet, payment processing                       |
 
 ---
 
@@ -67,7 +67,7 @@ Only after BOTH stages approve can the documentation phase complete.
 The bootstrap endpoint creates the tenant, default roles (admin, user, mortgage_ops, finance, legal), their permissions, and the first admin user in a single idempotent operation.
 
 ```http
-POST {{userServiceUrl}}/admin/bootstrap-tenant
+POST {{parentApiBaseUrl}}/admin/bootstrap-tenant
 x-bootstrap-secret: {{bootstrapSecret}}
 Content-Type: application/json
 

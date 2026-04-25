@@ -42,7 +42,8 @@ get_api_url() {
 # Fetch all service URLs
 echo "Looking up service endpoints..."
 
-USER_SERVICE_URL=$(get_api_url "qshelter-user-service-localstack")
+PARENT_API_BASE_URL="${PARENT_API_BASE_URL:-https://devapi.contribuild.ng}"
+USER_SERVICE_URL="$PARENT_API_BASE_URL"
 PROPERTY_SERVICE_URL=$(get_api_url "qshelter-property-service-localstack")
 MORTGAGE_SERVICE_URL=$(get_api_url "qshelter-mortgage-service-localstack")
 DOCUMENTS_SERVICE_URL=$(get_api_url "qshelter-documents-service-localstack")
@@ -50,10 +51,6 @@ NOTIFICATION_SERVICE_URL=$(get_api_url "qshelter-notifications-localstack")
 
 # Validate required services are available
 MISSING_SERVICES=""
-
-if [ -z "$USER_SERVICE_URL" ]; then
-    MISSING_SERVICES="$MISSING_SERVICES user-service"
-fi
 
 if [ -z "$PROPERTY_SERVICE_URL" ]; then
     MISSING_SERVICES="$MISSING_SERVICES property-service"
@@ -102,7 +99,7 @@ check_service() {
     fi
 }
 
-check_service "user-service" "$USER_SERVICE_URL"
+echo "  ⚠ parent auth endpoint health check skipped (external service)"
 check_service "property-service" "$PROPERTY_SERVICE_URL"
 check_service "mortgage-service" "$MORTGAGE_SERVICE_URL"
 

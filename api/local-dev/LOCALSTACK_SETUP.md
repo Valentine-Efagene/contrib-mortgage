@@ -6,7 +6,7 @@ This document describes the LocalStack-based local environment configured for ru
 
 ## Summary
 
-A reproducible local environment using LocalStack + MySQL + Redis is provided so your services (mortgage-service, user-service, property-service, etc.) can run their e2e suites against a mock AWS stack including S3, SSM, Secrets Manager, DynamoDB, EventBridge, SQS, SNS, and CloudWatch Logs.
+A reproducible local environment using LocalStack + MySQL + Redis is provided so your services (mortgage-service, property-service, payment-service, etc.) can run their e2e suites against a mock AWS stack including S3, SSM, Secrets Manager, DynamoDB, EventBridge, SQS, SNS, and CloudWatch Logs.
 
 This environment is configured under the `local-dev/` directory.
 
