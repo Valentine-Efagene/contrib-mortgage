@@ -2410,18 +2410,22 @@ enum QuestionCategory {
 // =============================================================================
 
 model Application {
-  id              String                 @id @default(cuid())
-  tenantId        String
-  tenant          Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  // Link to specific unit being purchased/rented
-  propertyUnitId  String
-  propertyUnit    PropertyUnit           @relation(fields: [propertyUnitId], references: [id], onDelete: Restrict)
-  buyerId         String
-  buyer           User                   @relation("ApplicationBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
-  sellerId        String?
-  seller          User?                  @relation("ApplicationSeller", fields: [sellerId], references: [id])
-  paymentMethodId String? // PropertyPaymentMethod used to create this contract
-  paymentMethod   PropertyPaymentMethod? @relation(fields: [paymentMethodId], references: [id])
+  id                  String                 @id @default(cuid())
+  tenantId            String
+  tenant              Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // Optional internal unit link (for projects that model explicit units)
+  propertyUnitId      String?
+  propertyUnit        PropertyUnit?          @relation(fields: [propertyUnitId], references: [id], onDelete: SetNull)
+  // Parent-system references (source-of-truth from integrating app)
+  externalPropertyRef String?
+  externalVariantRef  String?
+  externalUnitRef     String?
+  buyerId             String
+  buyer               User                   @relation("ApplicationBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  sellerId            String?
+  seller              User?                  @relation("ApplicationSeller", fields: [sellerId], references: [id])
+  paymentMethodId     String? // PropertyPaymentMethod used to create this contract
+  paymentMethod       PropertyPaymentMethod? @relation(fields: [paymentMethodId], references: [id])
 
   // =========================================================================
   // PAYMENT METHOD VERSION SNAPSHOT
@@ -2500,6 +2504,9 @@ model Application {
 
   @@index([tenantId])
   @@index([propertyUnitId])
+  @@index([externalPropertyRef])
+  @@index([externalVariantRef])
+  @@index([externalUnitRef])
   @@index([buyerId])
   @@index([sellerId])
   @@index([paymentMethodId])

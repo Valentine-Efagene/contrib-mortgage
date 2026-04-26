@@ -1092,6 +1092,10 @@ class ApplicationPhaseService {
                 userId
             );
 
+            if (!result.lockedUnit) {
+                return;
+            }
+
             // Log the lock event
             await db.domainEvent.create({
                 data: {

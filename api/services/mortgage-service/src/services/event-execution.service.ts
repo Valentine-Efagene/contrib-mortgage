@@ -116,6 +116,16 @@ async function executeLockUnit(
             context.actorId
         );
 
+        if (!result.lockedUnit) {
+            return {
+                success: true,
+                output: {
+                    skipped: true,
+                    reason: 'No unit reference on application',
+                },
+            };
+        }
+
         // Log domain event for unit lock
         await prisma.domainEvent.create({
             data: {

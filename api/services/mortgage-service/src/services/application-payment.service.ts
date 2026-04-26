@@ -83,6 +83,10 @@ class ApplicationPaymentService {
                 applicationId
             );
 
+            if (!result.lockedUnit) {
+                return;
+            }
+
             // Log the lock event
             await prisma.domainEvent.create({
                 data: {

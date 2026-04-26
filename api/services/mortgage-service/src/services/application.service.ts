@@ -23,6 +23,7 @@ import type {
 } from '../validators/application.validator';
 import { createPaymentMethodService } from './payment-method.service';
 import { unitLockingService } from './unit-locking.service';
+import { parentWebhookService } from './parent-webhook.service';
 import {
     sendApplicationCreatedNotification,
     sendApplicationActivatedNotification,
@@ -309,38 +310,48 @@ export function createApplicationService(prisma: AnyPrismaClient = defaultPrisma
             throw new AppError(400, 'Payment method has no phases configured');
         }
 
-        const propertyUnit = await prisma.propertyUnit.findUnique({
-            where: { id: data.propertyUnitId },
-            include: {
-                variant: {
-                    include: {
-                        property: true,
+        let propertyUnit: any = null;
+        if (data.propertyUnitId) {
+            propertyUnit = await prisma.propertyUnit.findUnique({
+                where: { id: data.propertyUnitId },
+                include: {
+                    variant: {
+                        include: {
+                            property: true,
+                        },
                     },
                 },
-            },
-        });
+            });
 
-        if (!propertyUnit) {
-            throw new AppError(404, 'Property unit not found');
+            if (!propertyUnit) {
+                throw new AppError(404, 'Property unit not found');
+            }
+
+            if (propertyUnit.status !== 'AVAILABLE') {
+                throw new AppError(400, `Property unit is not available (status: ${propertyUnit.status})`);
+            }
         }
 
-        if (propertyUnit.status !== 'AVAILABLE') {
-            throw new AppError(400, `Property unit is not available (status: ${propertyUnit.status})`);
+        const resolvedExternalPropertyRef = data.externalPropertyRef ?? propertyUnit?.variant?.property?.id;
+        const resolvedExternalVariantRef = data.externalVariantRef ?? propertyUnit?.variant?.id;
+        const resolvedExternalUnitRef = data.externalUnitRef ?? data.propertyUnitId ?? null;
+
+        if (!resolvedExternalPropertyRef || !resolvedExternalVariantRef) {
+            throw new AppError(
+                400,
+                'Application requires externalPropertyRef and externalVariantRef (or a propertyUnitId that can resolve them)'
+            );
         }
 
-        const buyer = await prisma.user.findUnique({
-            where: { id: data.buyerId },
-        });
-
-        if (!buyer) {
-            throw new AppError(404, 'Buyer not found');
-        }
-
-        // Prevent duplicate active applications for the same unit/buyer combination
         const existingApplication = await prisma.application.findFirst({
             where: {
-                propertyUnitId: data.propertyUnitId,
                 buyerId: data.buyerId,
+                ...(data.propertyUnitId
+                    ? { propertyUnitId: data.propertyUnitId }
+                    : {
+                        externalPropertyRef: resolvedExternalPropertyRef,
+                        externalVariantRef: resolvedExternalVariantRef,
+                    }),
                 status: {
                     in: ['DRAFT', 'ACTIVE', 'PENDING'],
                 },
@@ -359,33 +370,42 @@ export function createApplicationService(prisma: AnyPrismaClient = defaultPrisma
             );
         }
 
-        const unitPrice = propertyUnit.priceOverride ?? propertyUnit.variant.price;
+        const unitPrice = propertyUnit ? (propertyUnit.priceOverride ?? propertyUnit.variant.price) : undefined;
         const totalAmount = data.totalAmount ?? unitPrice;
 
-        const application = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-            await tx.propertyUnit.update({
-                where: { id: data.propertyUnitId },
-                data: {
-                    status: 'RESERVED',
-                    reservedAt: new Date(),
-                    reservedById: data.buyerId,
-                },
-            });
+        if (typeof totalAmount !== 'number' || Number.isNaN(totalAmount) || totalAmount <= 0) {
+            throw new AppError(400, 'totalAmount is required when propertyUnitId is not provided');
+        }
 
-            await tx.propertyVariant.update({
-                where: { id: propertyUnit.variantId },
-                data: {
-                    availableUnits: { decrement: 1 },
-                    reservedUnits: { increment: 1 },
-                },
-            });
+        const application = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+            if (data.propertyUnitId && propertyUnit) {
+                await tx.propertyUnit.update({
+                    where: { id: data.propertyUnitId },
+                    data: {
+                        status: 'RESERVED',
+                        reservedAt: new Date(),
+                        reservedById: data.buyerId,
+                    },
+                });
+
+                await tx.propertyVariant.update({
+                    where: { id: propertyUnit.variantId },
+                    data: {
+                        availableUnits: { decrement: 1 },
+                        reservedUnits: { increment: 1 },
+                    },
+                });
+            }
 
             const created = await tx.application.create({
                 data: {
                     tenantId: (data as any).tenantId,
-                    propertyUnitId: data.propertyUnitId,
+                    propertyUnitId: data.propertyUnitId ?? undefined,
+                    externalPropertyRef: resolvedExternalPropertyRef,
+                    externalVariantRef: resolvedExternalVariantRef,
+                    externalUnitRef: resolvedExternalUnitRef,
                     buyerId: data.buyerId!,
-                    sellerId: data.sellerId ?? propertyUnit.variant.property.userId,
+                    sellerId: data.sellerId ?? propertyUnit?.variant?.property?.userId ?? null,
                     paymentMethodId: data.paymentMethodId,
                     applicationNumber: generateApplicationNumber(),
                     title: data.title,
@@ -621,7 +641,7 @@ export function createApplicationService(prisma: AnyPrismaClient = defaultPrisma
             // to upload documents and participate in the application workflow.
             // Only bind if the organization is ACTIVE (completed onboarding if required).
             // =========================================================================
-            if (propertyUnit.variant.property.organizationId) {
+            if (propertyUnit?.variant?.property?.organizationId) {
                 const devOrgId = propertyUnit.variant.property.organizationId;
 
                 // Verify the developer organization is ACTIVE
@@ -682,7 +702,10 @@ export function createApplicationService(prisma: AnyPrismaClient = defaultPrisma
                     data: {
                         applicationNumber: created.applicationNumber,
                         buyerId: data.buyerId,
-                        propertyUnitId: data.propertyUnitId,
+                        propertyUnitId: data.propertyUnitId ?? null,
+                        externalPropertyRef: resolvedExternalPropertyRef,
+                        externalVariantRef: resolvedExternalVariantRef,
+                        externalUnitRef: resolvedExternalUnitRef,
                         totalAmount,
                         applicationType: data.applicationType,
                     },
@@ -770,17 +793,20 @@ export function createApplicationService(prisma: AnyPrismaClient = defaultPrisma
         try {
             // Get mortgage payment info from phases
             const mortgageInfo = getMortgagePaymentInfo(fullApplication);
+            const parentBuyer = await parentWebhookService.getUserById(data.buyerId!);
 
-            await sendApplicationCreatedNotification({
-                email: buyer.email,
-                userName: buyer.firstName || 'Valued Customer',
-                applicationNumber: fullApplication.applicationNumber,
-                propertyName: propertyUnit.variant?.property?.title || 'Your Property',
-                totalAmount: formatCurrency(totalAmount),
-                termMonths: mortgageInfo.termMonths,
-                monthlyPayment: formatCurrency(mortgageInfo.monthlyPayment),
-                dashboardUrl: `${DASHBOARD_URL}/applications/${application.id}`,
-            }, application.id);
+            if (parentBuyer?.email) {
+                await sendApplicationCreatedNotification({
+                    email: parentBuyer.email,
+                    userName: parentBuyer.fullName || 'Valued Customer',
+                    applicationNumber: fullApplication.applicationNumber,
+                    propertyName: propertyUnit?.variant?.property?.title || fullApplication.externalPropertyRef || 'Your Property',
+                    totalAmount: formatCurrency(totalAmount),
+                    termMonths: mortgageInfo.termMonths,
+                    monthlyPayment: formatCurrency(mortgageInfo.monthlyPayment),
+                    dashboardUrl: `${DASHBOARD_URL}/applications/${application.id}`,
+                }, application.id);
+            }
         } catch (error) {
             console.error('[Application] Failed to send created notification', { id: application.id, error });
         }

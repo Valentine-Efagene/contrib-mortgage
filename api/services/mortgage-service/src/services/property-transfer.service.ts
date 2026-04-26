@@ -90,6 +90,13 @@ class PropertyTransferService {
             throw new AppError(400, `Cannot transfer application with status ${sourceApplication.status}`);
         }
 
+        if (!sourceApplication.propertyUnitId || !sourceApplication.propertyUnit) {
+            throw new AppError(
+                400,
+                'This application does not have a source unit. Property transfer requires a unit-based application.'
+            );
+        }
+
         // Validate buyer is the requestor
         if (sourceApplication.buyerId !== requestedById) {
             throw new AppError(403, 'Only the application buyer can request a transfer');

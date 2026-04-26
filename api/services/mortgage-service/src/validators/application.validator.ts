@@ -7,7 +7,10 @@ extendZodWithOpenApi(z);
 // Create application from payment method
 export const CreateApplicationSchema = z
     .object({
-        propertyUnitId: z.string(),
+        propertyUnitId: z.string().optional(),
+        externalPropertyRef: z.string().optional(),
+        externalVariantRef: z.string().optional(),
+        externalUnitRef: z.string().optional(),
         buyerId: z.string().optional(), // Will use x-user-id header if not provided
         sellerId: z.string().optional(),
         paymentMethodId: z.string(),
@@ -34,6 +37,18 @@ export const CreateApplicationSchema = z
             example: false,
             description: 'If true, saves as DRAFT for later completion. If false (default), auto-submits when all required fields are present.'
         }),
+    })
+    .superRefine((data, ctx) => {
+        const hasUnitId = Boolean(data.propertyUnitId);
+        const hasPropertyAndVariantRefs = Boolean(data.externalPropertyRef && data.externalVariantRef);
+
+        if (!hasUnitId && !hasPropertyAndVariantRefs) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'Provide propertyUnitId, or provide both externalPropertyRef and externalVariantRef',
+                path: ['propertyUnitId'],
+            });
+        }
     })
     .openapi('CreateApplication');
 
@@ -69,7 +84,10 @@ export const SignApplicationSchema = z
 export const ApplicationResponseSchema = z
     .object({
         id: z.string(),
-        propertyUnitId: z.string(),
+        propertyUnitId: z.string().nullable(),
+        externalPropertyRef: z.string().nullable(),
+        externalVariantRef: z.string().nullable(),
+        externalUnitRef: z.string().nullable(),
         buyerId: z.string(),
         sellerId: z.string().nullable(),
         paymentMethodId: z.string().nullable(),

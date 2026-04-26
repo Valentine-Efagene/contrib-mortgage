@@ -28,7 +28,7 @@ class UnitLockingService {
         applicationId: string,
         actorId?: string
     ): Promise<{
-        lockedUnit: PropertyUnit;
+        lockedUnit?: PropertyUnit;
         supersededCount: number;
         supersededApplicationIds: string[];
     }> {
@@ -49,6 +49,14 @@ class UnitLockingService {
 
         if (application.status !== 'ACTIVE' && application.status !== 'PENDING') {
             throw new AppError(400, `Cannot lock unit for application in ${application.status} status`);
+        }
+
+        // Some parent systems don't model explicit units. In that case, skip unit locking.
+        if (!application.propertyUnitId || !application.propertyUnit) {
+            return {
+                supersededCount: 0,
+                supersededApplicationIds: [],
+            };
         }
 
         const unit = application.propertyUnit;
@@ -255,6 +263,11 @@ class UnitLockingService {
         }
 
         const unit = application.propertyUnit;
+
+        // Unit-less applications do not participate in unit locking.
+        if (!unit) {
+            return { releasedUnit: null };
+        }
 
         // Only release if this application holds the lock
         if (unit.reservedById !== application.buyerId) {
